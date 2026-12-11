@@ -1,13 +1,2819 @@
-
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>EventNexus | SyntaxX</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventNexus India — 360° Stadium Zones, Acoustic DSP & SmartGate</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <!-- React 18 & Babel Standalone for Single-File Compilation -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0A0B14',
+            stagecard: '#121526',
+            electric: '#FFD629'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background-color: #0A0B14;
+      color: #F8FAFC;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+    }
+    @keyframes heroFadeIn {
+      from { opacity: 0; transform: translateY(8px) scale(1.01); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-hero-fade {
+      animation: heroFadeIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes tickerLeftToRight {
+      0% { transform: translateX(-50%); }
+      100% { transform: translateX(0%); }
+    }
+    .animate-ticker-ltr {
+      display: flex;
+      width: max-content;
+      animation: tickerLeftToRight 26s linear infinite;
+    }
+    .animate-ticker-ltr:hover {
+      animation-play-state: paused;
+    }
+    @keyframes laserSweep {
+      0%, 100% { top: 14%; }
+      50% { top: 84%; }
+    }
+    .animate-laser {
+      animation: laserSweep 2s ease-in-out infinite;
+    }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0A0B14; }
+    ::-webkit-scrollbar-thumb { background: #262B45; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #FFD629; }
+  </style>
 </head>
-<body>
-<div id="root"></div>
-<script type="module" src="/main.jsx"></script>
+<body class="bg-[#0A0B14] text-slate-100 min-h-screen flex flex-col">
+  <div id="root" class="flex-1 flex flex-col"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef, useCallback } = React;
+
+    // Inline crisp SVG icon helper so zero external icon CDN errors can occur
+    const Icon = ({ name, className = "w-4 h-4" }) => {
+      const icons = {
+        sparkles: <path d="M12 3l1.9 5.8a2 2 0 001.3 1.3L21 12l-5.8 1.9a2 2 0 00-1.3 1.3L12 21l-1.9-5.8a2 2 0 00-1.3-1.3L3 12l5.8-1.9a2 2 0 001.3-1.3L12 3z" />,
+        ticket: <path d="M2 9a3 3 0 010 6v2a2 2 0 002 2h16a2 2 0 002-2v-2a3 3 0 010-6V7a2 2 0 00-2-2H4a2 2 0 00-2 2v2zm11-4v2m0 10v2m0-8v2" />,
+        volume: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" /></>,
+        mute: <><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></>,
+        eye: <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" /></>,
+        shield: <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />,
+        qr: <><rect x="3" y="3" width="7" height="7" /><rect x="14" y="3" width="7" height="7" /><rect x="14" y="14" width="7" height="7" /><rect x="3" y="14" width="7" height="7" /></>,
+        bot: <><rect x="3" y="11" width="18" height="10" rx="2" /><circle cx="12" cy="5" r="2" /><path d="M12 7v4M8 16h.01M16 16h.01" /></>,
+        send: <><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22 2 15 22 11 13 2 9 22 2" /></>,
+        check: <polyline points="20 6 9 17 4 12" />,
+        crown: <path d="M2 4l3 12h14l3-12-6 7-4-7-4 7-6-7zm3 16h14" />,
+        users: <><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" /></>
+      };
+      return (
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          {icons[name] || <circle cx="12" cy="12" r="9" />}
+        </svg>
+      );
+    };
+
+    const STORAGE_KEY = 'eventnexus_zones_v2';
+    const PREFS_KEY = 'eventnexus_prefs_v2';
+    const ADMIN_PIN = 'kan@009903';
+
+    // 5 Global Sale Presets that dynamically discount ticket prices across the entire platform
+    const SALE_PRESETS = [
+      {
+        id: 'STANDARD',
+        name: 'Standard Base Pricing',
+        badge: 'REGULAR RATES',
+        discountPct: 0,
+        code: 'NONE',
+        accent: '#94A3B8',
+        desc: 'Standard dynamic arena pricing with zero global markdown.'
+      },
+      {
+        id: 'WINTER_FEST',
+        name: 'Winter Fest Sale',
+        badge: 'WINTER SALE • 20% OFF',
+        discountPct: 20,
+        code: 'WINTER20',
+        accent: '#38BDF8',
+        desc: 'December–January winter tour festival markdown across all stadium zones.'
+      },
+      {
+        id: 'SUMMER_BLAST',
+        name: 'Summer Tour Blast',
+        badge: 'SUMMER SALE • 25% OFF',
+        discountPct: 25,
+        code: 'SUMMER25',
+        accent: '#F59E0B',
+        desc: 'Mega summer arena tour special — flat 25% slash on all concert passes.'
+      },
+      {
+        id: 'EARLY_BIRD',
+        name: 'Early-Bird Blitz',
+        badge: 'EARLY BIRD • 15% OFF',
+        discountPct: 15,
+        code: 'EARLY15',
+        accent: '#10B981',
+        desc: 'Limited-window early supporter discount before surge tiers lock in.'
+      },
+      {
+        id: 'STUDENT_SQUAD',
+        name: 'Student Squad Deal',
+        badge: 'CAMPUS SPECIAL • 30% OFF',
+        discountPct: 30,
+        code: 'LPU30',
+        accent: '#EC4899',
+        desc: 'University & youth festival pass deal — flat 30% off across all tiers.'
+      }
+    ];
+
+    // 6 Flagship Indian Tours with distinct artist-inspired Web Audio synthesis profiles
+    const INITIAL_EVENTS = [
+      {
+        id: 'evt-aujla-delhi',
+        title: 'KARAN AUJLA — P-POP CULTURE INDIA TOUR',
+        artist: 'Karan Aujla',
+        trackTitle: 'P-Pop Bassline & Synth Hook (Official Tour Stem)',
+        audioProfile: { bpm: 104, scale: [146.83, 174.61, 220.0, 261.63, 293.66], subFreq: 42, leadWave: 'sawtooth', style: 'ppop' },
+        subtitle: 'High-voltage Punjabi pop, tumbi-synth drops & stadium pyrotechnics live in New Delhi',
+        category: 'Concerts',
+        date: '18 DEC 2026',
+        time: '8:30 PM IST',
+        venue: 'Jawaharlal Nehru Stadium, New Delhi',
+        city: 'New Delhi',
+        basePrice: 2499,
+        demandMultiplier: 1.18,
+        image: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 'evt-samay-blr',
+        title: 'SAMAY RAINA LIVE — STILL ALIVE & UNFILTERED',
+        artist: 'Samay Raina',
+        trackTitle: 'Arena Crowd Intro & Lo-Fi Comedy Groove',
+        audioProfile: { bpm: 92, scale: [196.0, 246.94, 293.66, 369.99], subFreq: 55, leadWave: 'triangle', style: 'comedy' },
+        subtitle: 'Stand-up comedy, chess banter & interactive crowd work showcase',
+        category: 'Comedy',
+        date: '10 JAN 2027',
+        time: '7:30 PM IST',
+        venue: 'Manpho Convention Centre, Bengaluru',
+        city: 'Bengaluru',
+        basePrice: 1799,
+        demandMultiplier: 1.12,
+        image: 'https://images.unsplash.com/photo-1585699324551-f6c309eedeca?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 'evt-diljit-chd',
+        title: 'DILJIT DOSANJH — DIL-LUMINATI CHANDIGARH',
+        artist: 'Diljit Dosanjh',
+        trackTitle: 'Bhangra 808 Stadium Anthem (Official Mix)',
+        audioProfile: { bpm: 112, scale: [164.81, 196.0, 246.94, 329.63], subFreq: 45, leadWave: 'square', style: 'bhangra' },
+        subtitle: 'Arena-scale live concert experience across Chandigarh Tricity',
+        category: 'Concerts',
+        date: '12 DEC 2026',
+        time: '7:00 PM IST',
+        venue: 'New PCA Stadium, Mullanpur, Chandigarh',
+        city: 'Chandigarh',
+        basePrice: 3299,
+        demandMultiplier: 1.25,
+        image: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 'evt-sartaaj-lpu',
+        title: 'DR. SATINDER SARTAAJ — PHILOSOPHY OF RESONANCE',
+        artist: 'Dr. Satinder Sartaaj',
+        trackTitle: 'Sufi Harmonium & Tabla Raag Resonance',
+        audioProfile: { bpm: 84, scale: [130.81, 164.81, 196.0, 246.94, 261.63], subFreq: 65, leadWave: 'sine', style: 'sufi' },
+        subtitle: 'Soulful Sufi poetry & live classical ensemble at Lovely Professional University',
+        category: 'Campus & Sufi',
+        date: '20 DEC 2026',
+        time: '6:30 PM IST',
+        venue: 'Baldev Raj Mittal Unipolis, LPU, Phagwara',
+        city: 'Phagwara, Punjab',
+        basePrice: 1499,
+        demandMultiplier: 1.08,
+        image: 'https://images.unsplash.com/photo-1501386761578-eac5c94b800a?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 'evt-coldplay-ahm',
+        title: 'COLDPLAY — MUSIC OF THE SPHERES INDIA',
+        artist: 'Coldplay',
+        trackTitle: 'Xyloband Stadium Arpeggio & Arena Reverb',
+        audioProfile: { bpm: 120, scale: [220.0, 261.63, 329.63, 392.0, 440.0], subFreq: 48, leadWave: 'triangle', style: 'arena' },
+        subtitle: '360° laser wristbands & stadium anthems at Narendra Modi Stadium',
+        category: 'Festivals',
+        date: '26 JAN 2027',
+        time: '6:45 PM IST',
+        venue: 'Narendra Modi Stadium, Ahmedabad',
+        city: 'Ahmedabad',
+        basePrice: 3999,
+        demandMultiplier: 1.32,
+        image: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?auto=format&fit=crop&w=1200&q=80'
+      },
+      {
+        id: 'evt-arijit-mum',
+        title: 'ARIJIT SINGH — INDIA STADIUM SYMPHONY TOUR',
+        artist: 'Arijit Singh',
+        trackTitle: 'Acoustic Grand String & Vocal Melody',
+        audioProfile: { bpm: 78, scale: [174.61, 220.0, 261.63, 349.23], subFreq: 52, leadWave: 'sine', style: 'symphony' },
+        subtitle: 'Immersion soundstage and live orchestral set under Mumbai lights',
+        category: 'Concerts',
+        date: '24 JAN 2027',
+        time: '7:00 PM IST',
+        venue: 'DY Patil Stadium, Navi Mumbai',
+        city: 'Mumbai',
+        basePrice: 2899,
+        demandMultiplier: 1.2,
+        image: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?auto=format&fit=crop&w=1200&q=80'
+      }
+    ];
+
+    // 7 Stadium Concert Zones (~2,800 total arena capacity) including 3 Exclusive VVIP Sub-Zones
+    const STADIUM_ZONES = [
+      {
+        id: 'FAN_PIT',
+        group: 'FAN PIT',
+        name: 'Fan Pit (Standing Front)',
+        badge: 'FRONT STAGE • STANDING',
+        capacity: 450,
+        booked: 312,
+        priceMult: 1.85,
+        distanceM: 9,
+        angleDeg: 0,
+        elevationM: 0.4,
+        color: '#EC4899',
+        perks: ['Zero-barrier barricade access', 'Maximum sub-bass chest punch', 'Early gate fast-track'],
+        acoustics: { bassBoostDb: 9, lowpassHz: 17500, echoWet: 0.08, pan: 0, volume: 0.44, clarityPct: 98 },
+        pov: { scale: 1.22, panX: 0, shiftY: 6, skewDeg: 0, crowdRows: 1 }
+      },
+      {
+        id: 'VVIP_ROYAL_LEFT',
+        group: 'VVIP',
+        isVVIPSub: true,
+        name: 'VVIP Royal Box Left',
+        badge: 'VVIP EXCLUSIVE • WEST DECK',
+        capacity: 60,
+        booked: 48,
+        priceMult: 3.4,
+        distanceM: 16,
+        angleDeg: -28,
+        elevationM: 3.2,
+        color: '#F59E0B',
+        perks: ['Elevated private glass deck', 'Gourmet hospitality & table service', 'Dedicated VVIP Lounge gate'],
+        acoustics: { bassBoostDb: 5, lowpassHz: 15800, echoWet: 0.14, pan: -0.45, volume: 0.38, clarityPct: 96 },
+        pov: { scale: 1.04, panX: 44, shiftY: -4, skewDeg: -4.2, crowdRows: 2 }
+      },
+      {
+        id: 'VVIP_CENTER_LOUNGE',
+        group: 'VVIP',
+        isVVIPSub: true,
+        name: 'VVIP Center Stage Lounge',
+        badge: 'VVIP ULTRA • DEAD CENTER',
+        capacity: 80,
+        booked: 69,
+        priceMult: 4.1,
+        distanceM: 14,
+        angleDeg: 0,
+        elevationM: 3.6,
+        color: '#FFD629',
+        perks: ['Sound-engineer acoustic sweet spot', 'Front-and-center unobstructed stage line', 'All-inclusive backstage lounge'],
+        acoustics: { bassBoostDb: 6, lowpassHz: 18200, echoWet: 0.1, pan: 0, volume: 0.4, clarityPct: 99 },
+        pov: { scale: 1.1, panX: 0, shiftY: -6, skewDeg: 0, crowdRows: 2 }
+      },
+      {
+        id: 'VVIP_SKY_RIGHT',
+        group: 'VVIP',
+        isVVIPSub: true,
+        name: 'VVIP Sky Suite Right',
+        badge: 'VVIP EXCLUSIVE • EAST SUITE',
+        capacity: 60,
+        booked: 44,
+        priceMult: 3.4,
+        distanceM: 16,
+        angleDeg: 28,
+        elevationM: 3.2,
+        color: '#F97316',
+        perks: ['Private suite balcony & plush seating', 'Dedicated hostess & F&B credit', 'VIP valet parking pass'],
+        acoustics: { bassBoostDb: 5, lowpassHz: 15800, echoWet: 0.14, pan: 0.45, volume: 0.38, clarityPct: 96 },
+        pov: { scale: 1.04, panX: -44, shiftY: -4, skewDeg: 4.2, crowdRows: 2 }
+      },
+      {
+        id: 'VIP_LOUNGE',
+        group: 'VIP',
+        name: 'VIP Arena Lounge',
+        badge: 'PRIORITY TIER • RESERVED',
+        capacity: 400,
+        booked: 245,
+        priceMult: 2.2,
+        distanceM: 25,
+        angleDeg: -10,
+        elevationM: 2.2,
+        color: '#A855F7',
+        perks: ['Raised viewing platform', 'Dedicated F&B & restroom lane', 'Balanced stereo line-array mix'],
+        acoustics: { bassBoostDb: 4, lowpassHz: 13200, echoWet: 0.2, pan: -0.15, volume: 0.34, clarityPct: 93 },
+        pov: { scale: 0.9, panX: 16, shiftY: -2, skewDeg: -1.5, crowdRows: 3 }
+      },
+      {
+        id: 'GOLD_BOWL',
+        group: 'GOLD',
+        name: 'Gold Arena Bowl',
+        badge: 'MAIN BOWL • 750 CAPACITY',
+        capacity: 750,
+        booked: 430,
+        priceMult: 1.35,
+        distanceM: 42,
+        angleDeg: 8,
+        elevationM: 4.8,
+        color: '#14B8A6',
+        perks: ['Panoramic lower-bowl stadium sightline', 'Great crowd energy & pyrotechnic view', 'Wide stereo field'],
+        acoustics: { bassBoostDb: 1.5, lowpassHz: 8400, echoWet: 0.32, pan: 0.12, volume: 0.28, clarityPct: 86 },
+        pov: { scale: 0.72, panX: -12, shiftY: -10, skewDeg: 1.2, crowdRows: 4 }
+      },
+      {
+        id: 'SILVER_DECK',
+        group: 'SILVER',
+        name: 'Silver Upper Deck',
+        badge: 'UPPER TIER • 1,000 CAPACITY',
+        capacity: 1000,
+        booked: 510,
+        priceMult: 1.0,
+        distanceM: 66,
+        angleDeg: -6,
+        elevationM: 9.5,
+        color: '#3B82F6',
+        perks: ['Full 360° stadium & LED lightshow view', 'Value entry pass', 'Rich stadium bowl reverb'],
+        acoustics: { bassBoostDb: -1.5, lowpassHz: 4200, echoWet: 0.48, pan: -0.08, volume: 0.21, clarityPct: 78 },
+        pov: { scale: 0.52, panX: 10, shiftY: -18, skewDeg: -0.8, crowdRows: 5 }
+      }
+    ];
+
+    const formatINR = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
+
+    // Simple SVG QR matrix generator for 15-second rotating TOTP tickets
+    function RotatingTotpQr({ serial, windowSlot }) {
+      const cells = useMemo(() => {
+        const seedStr = `${serial}-${windowSlot}`;
+        let hash = 2166136261;
+        for (let i = 0; i < seedStr.length; i++) {
+          hash ^= seedStr.charCodeAt(i);
+          hash = Math.imul(hash, 16777619);
+        }
+        const grid = [];
+        for (let r = 0; r < 9; r++) {
+          for (let c = 0; c < 9; c++) {
+            const isCorner = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+            if (isCorner) {
+              const border = r === 0 || r === 2 || r === 6 || r === 8 || c === 0 || c === 2 || c === 6 || c === 8;
+              const center = (r === 1 && c === 1) || (r === 1 && c === 7) || (r === 7 && c === 1);
+              grid.push(border || center);
+            } else {
+              hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619);
+              grid.push(((hash >>> 0) % 3) !== 0);
+            }
+          }
+        }
+        return grid;
+      }, [serial, windowSlot]);
+
+      return (
+        <svg viewBox="0 0 90 90" className="w-24 h-24 rounded-xl bg-white p-1.5 shadow-inner shrink-0">
+          {cells.map((on, idx) => {
+            const r = Math.floor(idx / 9);
+            const c = idx % 9;
+            return on ? <rect key={idx} x={c * 10} y={r * 10} width="9.2" height="9.2" rx="1.5" fill="#0A0B14" /> : null;
+          })}
+        </svg>
+      );
+    }
+
+    function App() {
+      const [view, setView] = useState('landing'); // landing | resale | wallet | support | admin
+      const [lang, setLang] = useState('EN');
+      const [search, setSearch] = useState('');
+      const [category, setCategory] = useState('All');
+      const [spotlightIdx, setSpotlightIdx] = useState(0);
+      const [heroPaused, setHeroPaused] = useState(false);
+
+      // Persistent App State
+      const [events, setEvents] = useState(() => {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+          return Array.isArray(saved.events) && saved.events.length ? saved.events : INITIAL_EVENTS;
+        } catch { return INITIAL_EVENTS; }
+      });
+      const [tickets, setTickets] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').tickets || []; } catch { return []; }
+      });
+      const [payments, setPayments] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').payments || []; } catch { return []; }
+      });
+      const [transfers, setTransfers] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').transfers || []; } catch { return []; }
+      });
+      const [resaleListings, setResaleListings] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').resaleListings || []; } catch { return []; }
+      });
+      const [reviews, setReviews] = useState(() => {
+        try {
+          const r = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').reviews;
+          return Array.isArray(r) && r.length ? r : [
+            { id: 'rev-1', name: 'Aarav Mehta', eventTitle: 'KARAN AUJLA — P-POP CULTURE INDIA TOUR', rating: 5, comment: 'Listening to the bass & echo difference between Fan Pit and VVIP Center Lounge before booking is next-level!', createdAt: '08 DEC 2026' }
+          ];
+        } catch { return []; }
+      });
+      const [supportTickets, setSupportTickets] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').supportTickets || []; } catch { return []; }
+      });
+      const [scanLogs, setScanLogs] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').scanLogs || []; } catch { return []; }
+      });
+
+      // Global Sale & Promo Offers State (Winter Sale, Summer Sale, etc.)
+      const [activeSale, setActiveSale] = useState(() => {
+        try {
+          const s = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').activeSale;
+          return s && typeof s.discountPct === 'number' ? s : SALE_PRESETS[0];
+        } catch {
+          return SALE_PRESETS[0];
+        }
+      });
+      const [customDiscountPct, setCustomDiscountPct] = useState(18);
+      const [customSaleName, setCustomSaleName] = useState('Midnight Flash Sale');
+      const [promoCodes, setPromoCodes] = useState(() => {
+        try {
+          const c = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}').promoCodes;
+          return Array.isArray(c) && c.length ? c : [
+            { code: 'WINTER20', discountPct: 20, label: 'Winter Fest Extra 20% Off', active: true },
+            { code: 'SUMMER25', discountPct: 25, label: 'Summer Tour 25% Off', active: true },
+            { code: 'LPU30', discountPct: 30, label: 'Campus Squad 30% Off', active: true }
+          ];
+        } catch {
+          return [
+            { code: 'WINTER20', discountPct: 20, label: 'Winter Fest Extra 20% Off', active: true },
+            { code: 'SUMMER25', discountPct: 25, label: 'Summer Tour 25% Off', active: true },
+            { code: 'LPU30', discountPct: 30, label: 'Campus Squad 30% Off', active: true }
+          ];
+        }
+      });
+      const [newPromoCode, setNewPromoCode] = useState('');
+      const [newPromoPct, setNewPromoPct] = useState(15);
+      const [appliedCoupon, setAppliedCoupon] = useState(null);
+      const [couponInput, setCouponInput] = useState('');
+
+      // Helper to compute discounted price from active global sale
+      const applyGlobalSalePrice = useCallback((rawPrice) => {
+        const pct = Number(activeSale?.discountPct || 0);
+        if (pct <= 0) return Math.round(rawPrice);
+        return Math.max(99, Math.round((rawPrice * (1 - pct / 100)) / 10) * 10);
+      }, [activeSale]);
+
+      // AI Personalization Preferences
+      const [prefs, setPrefs] = useState(() => {
+        try {
+          const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}');
+          return {
+            artistViews: p.artistViews || { 'Karan Aujla': 3, 'Diljit Dosanjh': 1 },
+            categoryViews: p.categoryViews || { Concerts: 3 },
+            savedIds: Array.isArray(p.savedIds) ? p.savedIds : []
+          };
+        } catch {
+          return { artistViews: { 'Karan Aujla': 3 }, categoryViews: { Concerts: 3 }, savedIds: [] };
+        }
+      });
+
+      // 15-second TOTP countdown timer
+      const [totpTick, setTotpTick] = useState(() => Math.floor(Date.now() / 1000));
+      useEffect(() => {
+        const id = setInterval(() => setTotpTick(Math.floor(Date.now() / 1000)), 1000);
+        return () => clearInterval(id);
+      }, []);
+      const totpWindow = Math.floor(totpTick / 15);
+      const totpSecondsLeft = 15 - (totpTick % 15);
+
+      useEffect(() => {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ events, tickets, payments, transfers, resaleListings, reviews, supportTickets, scanLogs, activeSale, promoCodes }));
+          localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+        } catch {}
+      }, [events, tickets, payments, transfers, resaleListings, reviews, supportTickets, scanLogs, activeSale, promoCodes, prefs]);
+
+      // Toast Notification
+      const [toast, setToast] = useState(null);
+      const notify = useCallback((title, detail = '') => {
+        setToast({ title, detail });
+        setTimeout(() => setToast(null), 3600);
+      }, []);
+
+      // Auto-rotate Hero Carousel every 3s unless paused or modal open
+      const [bookingEvent, setBookingEvent] = useState(null);
+      useEffect(() => {
+        if (view !== 'landing' || heroPaused || bookingEvent || events.length <= 1) return;
+        const timer = setInterval(() => {
+          setSpotlightIdx((prev) => (prev + 1) % events.length);
+        }, 3000);
+        return () => clearInterval(timer);
+      }, [view, heroPaused, bookingEvent, events.length]);
+
+      // Stadium Zone Booking & Web Audio DSP State
+      const [selectedZoneId, setSelectedZoneId] = useState('VVIP_CENTER_LOUNGE');
+      const [passQty, setPassQty] = useState(2);
+      const [selectedShowSlot, setSelectedShowSlot] = useState('');
+      const [checkoutStep, setCheckoutStep] = useState(false);
+      const [attendeeName, setAttendeeName] = useState('');
+      const [attendeeEmail, setAttendeeEmail] = useState('');
+      const [payGateway, setPayGateway] = useState('RAZORPAY_TEST');
+      const [payMethod, setPayMethod] = useState('UPI / QR');
+      const [utrInput, setUtrInput] = useState('');
+      const [checkoutError, setCheckoutError] = useState('');
+      const [isAudioPlaying, setIsAudioPlaying] = useState(false);
+
+      // Web Audio Nodes Refs
+      const audioCtxRef = useRef(null);
+      const bassFilterRef = useRef(null);
+      const clarityFilterRef = useRef(null);
+      const dryGainRef = useRef(null);
+      const wetGainRef = useRef(null);
+      const pannerRef = useRef(null);
+      const masterGainRef = useRef(null);
+      const seqTimerRef = useRef(null);
+      const stepCountRef = useRef(0);
+      // Track zone bookings dynamically on top of base zone occupancy + Global Sale discount
+      const getZoneStats = useCallback((ev, zone) => {
+        const extraBooked = tickets
+          .filter((t) => t.eventId === ev.id && t.zoneId === zone.id && t.status === 'VALID')
+          .reduce((sum, t) => sum + Number(t.quantity || 1), 0);
+        const totalBooked = Math.min(zone.capacity, zone.booked + extraBooked);
+        const remaining = Math.max(0, zone.capacity - totalBooked);
+        const occupancyRatio = totalBooked / zone.capacity;
+        // Dynamic surge pricing: rises smoothly when zone crosses 70% capacity
+        const surgeFactor = occupancyRatio > 0.85 ? 1.15 : occupancyRatio > 0.7 ? 1.07 : 1.0;
+        const originalUnitPrice = Math.round((ev.basePrice * zone.priceMult * (ev.demandMultiplier || 1) * surgeFactor) / 10) * 10;
+        const unitPrice = applyGlobalSalePrice(originalUnitPrice);
+        return { totalBooked, remaining, occupancyPct: Math.round(occupancyRatio * 100), surgeFactor, originalUnitPrice, unitPrice };
+      }, [tickets, applyGlobalSalePrice]);
+
+      const activeZone = useMemo(
+        () => STADIUM_ZONES.find((z) => z.id === selectedZoneId) || STADIUM_ZONES[0],
+        [selectedZoneId]
+      );
+
+      // Apply real-time acoustic DSP curve whenever user switches concert zones
+      const applyZoneAcoustics = useCallback((zone) => {
+        if (!audioCtxRef.current || !zone) return;
+        const ctx = audioCtxRef.current;
+        const now = ctx.currentTime;
+        const { bassBoostDb, lowpassHz, echoWet, pan, volume } = zone.acoustics;
+
+        if (bassFilterRef.current) bassFilterRef.current.gain.setTargetAtTime(bassBoostDb, now, 0.08);
+        if (clarityFilterRef.current) clarityFilterRef.current.frequency.setTargetAtTime(lowpassHz, now, 0.08);
+        if (wetGainRef.current) wetGainRef.current.gain.setTargetAtTime(echoWet, now, 0.08);
+        if (dryGainRef.current) dryGainRef.current.gain.setTargetAtTime(1 - echoWet * 0.45, now, 0.08);
+        if (pannerRef.current) pannerRef.current.pan.setTargetAtTime(pan, now, 0.08);
+        if (masterGainRef.current) masterGainRef.current.gain.setTargetAtTime(volume, now, 0.08);
+      }, []);
+
+      useEffect(() => {
+        if (isAudioPlaying) {
+          applyZoneAcoustics(activeZone);
+        }
+      }, [isAudioPlaying, activeZone, applyZoneAcoustics]);
+
+      const stopArtistAudio = useCallback(() => {
+        if (seqTimerRef.current) {
+          clearInterval(seqTimerRef.current);
+          seqTimerRef.current = null;
+        }
+        if (audioCtxRef.current) {
+          audioCtxRef.current.close().catch(() => {});
+          audioCtxRef.current = null;
+        }
+        setIsAudioPlaying(false);
+      }, []);
+
+      useEffect(() => () => stopArtistAudio(), [stopArtistAudio]);
+
+      // Synthesize artist-specific concert track stem routed through stadium acoustic DSP
+      const toggleArtistAudio = () => {
+        if (isAudioPlaying) {
+          stopArtistAudio();
+          return;
+        }
+        if (!bookingEvent) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+
+        const ctx = new AudioCtx();
+        const bassShelf = ctx.createBiquadFilter();
+        bassShelf.type = 'lowshelf';
+        bassShelf.frequency.value = 135;
+
+        const airLowpass = ctx.createBiquadFilter();
+        airLowpass.type = 'lowpass';
+        airLowpass.Q.value = 0.9;
+
+        // Stadium arena echo / delay feedback network
+        const delayNode = ctx.createDelay(1.0);
+        delayNode.delayTime.value = 0.24;
+        const feedbackGain = ctx.createGain();
+        feedbackGain.gain.value = 0.36;
+        const wetGain = ctx.createGain();
+        const dryGain = ctx.createGain();
+
+        const panner = ctx.createStereoPanner();
+        const masterGain = ctx.createGain();
+
+        bassShelf.connect(airLowpass);
+        airLowpass.connect(dryGain);
+        airLowpass.connect(delayNode);
+        delayNode.connect(feedbackGain);
+        feedbackGain.connect(delayNode);
+        delayNode.connect(wetGain);
+
+        dryGain.connect(panner);
+        wetGain.connect(panner);
+        panner.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        audioCtxRef.current = ctx;
+        bassFilterRef.current = bassShelf;
+        clarityFilterRef.current = airLowpass;
+        dryGainRef.current = dryGain;
+        wetGainRef.current = wetGain;
+        pannerRef.current = panner;
+        masterGainRef.current = masterGain;
+
+        applyZoneAcoustics(activeZone);
+        stepCountRef.current = 0;
+
+        const profile = bookingEvent.audioProfile || INITIAL_EVENTS[0].audioProfile;
+        const stepMs = Math.round((60 / profile.bpm / 2) * 1000);
+
+        const playStep = () => {
+          if (!audioCtxRef.current) return;
+          const t = audioCtxRef.current.currentTime;
+          const step = stepCountRef.current++;
+
+          // 1. Sub-bass 808 / Kick on beats 0, 3, 4, 6
+          if (step % 4 === 0 || (profile.style === 'ppop' && step % 8 === 3) || (profile.style === 'bhangra' && step % 4 === 2)) {
+            const kick = audioCtxRef.current.createOscillator();
+            const kGain = audioCtxRef.current.createGain();
+            kick.type = 'sine';
+            kick.frequency.setValueAtTime(profile.subFreq * 2.6, t);
+            kick.frequency.exponentialRampToValueAtTime(profile.subFreq, t + 0.16);
+            kGain.gain.setValueAtTime(0.72, t);
+            kGain.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+            kick.connect(kGain);
+            kGain.connect(bassShelf);
+            kick.start(t);
+            kick.stop(t + 0.3);
+          }
+
+          // 2. Artist melodic hook / riff
+          const noteFreq = profile.scale[step % profile.scale.length];
+          const lead = audioCtxRef.current.createOscillator();
+          const lGain = audioCtxRef.current.createGain();
+          lead.type = profile.leadWave;
+          lead.frequency.setValueAtTime(noteFreq * (step % 8 === 7 ? 2 : 1), t);
+          lGain.gain.setValueAtTime(0.11, t);
+          lGain.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+          lead.connect(lGain);
+          lGain.connect(bassShelf);
+          lead.start(t);
+          lead.stop(t + 0.26);
+
+          // 3. Crisp hi-hat shimmer (so users immediately hear high-frequency air loss in Silver/Gold vs Fan Pit/VVIP)
+          if (step % 2 === 1) {
+            const hatOsc = audioCtxRef.current.createOscillator();
+            const hatGain = audioCtxRef.current.createGain();
+            hatOsc.type = 'square';
+            hatOsc.frequency.setValueAtTime(6800, t);
+            hatGain.gain.setValueAtTime(0.035, t);
+            hatGain.gain.exponentialRampToValueAtTime(0.0005, t + 0.06);
+            hatOsc.connect(hatGain);
+            hatGain.connect(bassShelf);
+            hatOsc.start(t);
+            hatOsc.stop(t + 0.07);
+          }
+        };
+
+        playStep();
+        seqTimerRef.current = setInterval(playStep, stepMs);
+        setIsAudioPlaying(true);
+      };
+
+      const openBookingForEvent = (ev) => {
+        stopArtistAudio();
+        setPrefs((prev) => ({
+          ...prev,
+          artistViews: { ...prev.artistViews, [ev.artist]: (prev.artistViews[ev.artist] || 0) + 2 },
+          categoryViews: { ...prev.categoryViews, [ev.category]: (prev.categoryViews[ev.category] || 0) + 2 }
+        }));
+        setBookingEvent(ev);
+        setSelectedZoneId('VVIP_CENTER_LOUNGE');
+        setPassQty(2);
+        setSelectedShowSlot(`${ev.time} • Main Arena Set`);
+        setCheckoutStep(false);
+        setCheckoutError('');
+        setUtrInput('');
+        setAppliedCoupon(null);
+        setCouponInput('');
+      };
+
+      const closeBookingModal = () => {
+        stopArtistAudio();
+        setBookingEvent(null);
+        setCheckoutStep(false);
+        setCheckoutError('');
+      };
+
+      const handleCompleteBooking = (paymentRef, gatewayLabel) => {
+        if (!bookingEvent) return;
+        const stats = getZoneStats(bookingEvent, activeZone);
+        const rawSub = stats.unitPrice * passQty;
+        const couponDisc = appliedCoupon ? Math.round(rawSub * (appliedCoupon.discountPct / 100)) : 0;
+        const subtotal = Math.max(0, rawSub - couponDisc);
+        const fee = Math.round(subtotal * 0.05);
+        const total = subtotal + fee;
+        const globalSaved = Math.max(0, (stats.originalUnitPrice - stats.unitPrice) * passQty) + couponDisc;
+        const serial = 'ENX-' + Math.floor(100000 + Math.random() * 900000);
+        const holder = (attendeeName.trim() || 'GUEST ATTENDEE').toUpperCase();
+        const email = (attendeeEmail.trim() || 'guest@eventnexus.in').toLowerCase();
+        const paidAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true }) + ' IST';
+
+        const newTicket = {
+          id: serial,
+          eventId: bookingEvent.id,
+          eventTitle: bookingEvent.title,
+          artist: bookingEvent.artist,
+          date: bookingEvent.date,
+          time: selectedShowSlot,
+          venue: bookingEvent.venue,
+          city: bookingEvent.city,
+          zoneId: activeZone.id,
+          zoneName: activeZone.name,
+          attendeeName: holder,
+          ownerEmail: email,
+          quantity: passQty,
+          amountPaid: total,
+          discountSaved: globalSaved,
+          saleTag: activeSale?.discountPct > 0 ? activeSale.name : appliedCoupon ? appliedCoupon.code : 'STANDARD',
+          paymentRef,
+          gateway: gatewayLabel,
+          paidAt,
+          status: 'VALID',
+          checkedIn: false,
+          checkedInAt: null
+        };
+
+        setTickets((prev) => [newTicket, ...prev]);
+        setPayments((prev) => [
+          { id: 'PAY-' + Date.now(), ticketSerial: serial, eventTitle: bookingEvent.title, zoneName: activeZone.name, holder, paymentRef, gateway: gatewayLabel, amountPaid: total, discountSaved: globalSaved, paidAt },
+          ...prev
+        ]);
+        closeBookingModal();
+        setView('wallet');
+        notify('Stadium Pass Minted', `${serial} • ${activeZone.name} × ${passQty} (${formatINR(total)})`);
+      };
+
+      // AI Match % Engine
+      const recommendedTours = useMemo(() => {
+        const topArtist = Object.entries(prefs.artistViews || {}).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Karan Aujla';
+        return [...events]
+          .map((ev, i) => {
+            const aScore = (prefs.artistViews[ev.artist] || 0) * 3;
+            const cScore = (prefs.categoryViews[ev.category] || 0) * 2;
+            const savedBonus = prefs.savedIds.includes(ev.id) ? 6 : 0;
+            const matchPct = Math.min(99, Math.max(74, 75 + aScore + cScore + savedBonus - i * 2));
+            const reason = ev.artist === topArtist ? `TOP ARTIST MATCH • ${ev.artist.toUpperCase()}` : `${ev.category.toUpperCase()} PICK`;
+            return { ev, score: aScore + cScore + savedBonus, matchPct, reason };
+          })
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+      }, [events, prefs]);
+
+      // Resale & SmartTransfer State
+      const [resaleTicketId, setResaleTicketId] = useState('');
+      const [resalePrice, setResalePrice] = useState('');
+      const [resaleContact, setResaleContact] = useState('');
+      const [claimCode, setClaimCode] = useState('');
+      const [claimEmail, setClaimEmail] = useState('');
+
+      const acceptSmartTransfer = (code) => {
+        const tr = transfers.find((t) => t.code.toUpperCase() === code.trim().toUpperCase() && t.status === 'PENDING');
+        if (!tr) return notify('Invalid Code', 'Enter a valid PENDING SmartTransfer code.');
+        const orig = tickets.find((t) => t.id === tr.fromSerial);
+        if (!orig || orig.status !== 'VALID') return notify('Pass Unavailable', 'Ticket already transferred or voided.');
+
+        const newSerial = 'ENX-' + Math.floor(100000 + Math.random() * 900000);
+        const recipient = claimEmail.trim() || tr.recipient || 'Verified Recipient';
+
+        setTickets((prev) => [
+          { ...orig, id: newSerial, attendeeName: recipient.toUpperCase(), status: 'VALID', checkedIn: false, checkedInAt: null },
+          ...prev.map((t) => (t.id === orig.id ? { ...t, status: 'TRANSFERRED', transferredTo: newSerial } : t))
+        ]);
+        setTransfers((prev) => prev.map((t) => (t.code === tr.code ? { ...t, status: 'ACCEPTED', toSerial: newSerial, recipient } : t)));
+        setClaimCode('');
+        setClaimEmail('');
+        notify('Ownership & TOTP Rotated', `${orig.id} invalidated • ${newSerial} minted.`);
+      };
+
+      // Support & Reviews State
+      const [supName, setSupName] = useState('');
+      const [supEmail, setSupEmail] = useState('');
+      const [supMsg, setSupMsg] = useState('');
+      const [revName, setRevName] = useState('');
+      const [revEvent, setRevEvent] = useState(INITIAL_EVENTS[0].title);
+      const [revStars, setRevStars] = useState(5);
+      const [revComment, setRevComment] = useState('');
+
+      // Admin & SmartGate Scanner State
+      const [adminUnlocked, setAdminUnlocked] = useState(false);
+      const [adminPinInput, setAdminPinInput] = useState('');
+      const [adminPinError, setAdminPinError] = useState('');
+      const [adminTab, setAdminTab] = useState('events'); // events | offers | revenue | scanner | system
+      const [adminEventSearch, setAdminEventSearch] = useState('');
+      const [ledgerSearch, setLedgerSearch] = useState('');
+      const [scanInput, setScanInput] = useState('');
+      const [scanResult, setScanResult] = useState(null);
+      const [cameraActive, setCameraActive] = useState(false);
+      const videoRef = useRef(null);
+      const streamRef = useRef(null);
+
+      // Event Management CRUD State
+      const [editingEventId, setEditingEventId] = useState(null);
+      const [editDraft, setEditDraft] = useState({});
+      const [newEventForm, setNewEventForm] = useState({
+        title: '',
+        artist: '',
+        subtitle: '',
+        venue: '',
+        city: '',
+        date: '',
+        time: '7:30 PM IST',
+        category: 'Concerts',
+        basePrice: 1999,
+        demandMultiplier: 1.15,
+        image: 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1200&q=80'
+      });
+
+      const stopGateCamera = useCallback(() => {
+        if (streamRef.current) {
+          streamRef.current.getTracks().forEach((tr) => tr.stop());
+          streamRef.current = null;
+        }
+        setCameraActive(false);
+      }, []);
+
+      useEffect(() => () => stopGateCamera(), [stopGateCamera]);
+
+      const toggleGateCamera = async () => {
+        if (cameraActive) {
+          stopGateCamera();
+          return;
+        }
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            return notify('Camera Unavailable', 'Use the Serial Lookup dropdown or manual verifier below.');
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          streamRef.current = stream;
+          setCameraActive(true);
+          setTimeout(() => {
+            if (videoRef.current) {
+              videoRef.current.srcObject = stream;
+            }
+          }, 50);
+          notify('SmartGate Camera Active', 'Point camera at rotating TOTP QR pass.');
+        } catch {
+          notify('Camera Permission Denied', 'Browser blocked webcam access; use serial verification.');
+        }
+      };
+
+      const verifySmartGate = (raw) => {
+        const serial = raw.trim().toUpperCase();
+        if (!serial) return;
+        const now = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+        const tk = tickets.find((t) => t.id.toUpperCase() === serial);
+        let outcome = 'INVALID';
+        if (!tk) {
+          setScanResult({ ok: false, serial, time: now, msg: 'INVALID PASS // SERIAL NOT FOUND' });
+        } else if (tk.status === 'TRANSFERRED') {
+          setScanResult({ ok: false, serial, time: now, holder: tk.attendeeName, zone: tk.zoneName, msg: 'BLOCKED // OLD TOTP QR ROTATED ON TRANSFER' });
+        } else if (tk.status === 'CANCELLED') {
+          setScanResult({ ok: false, serial, time: now, holder: tk.attendeeName, zone: tk.zoneName, msg: 'BLOCKED // PASS CANCELLED' });
+        } else if (tk.checkedIn) {
+          setScanResult({ ok: false, serial, time: now, holder: tk.attendeeName, zone: tk.zoneName, msg: `DUPLICATE ENTRY // ALREADY ENTERED AT ${tk.checkedInAt}` });
+        } else {
+          outcome = 'VERIFIED';
+          setTickets((prev) => prev.map((t) => (t.id === tk.id ? { ...t, checkedIn: true, checkedInAt: now } : t)));
+          setScanResult({ ok: true, serial, time: now, holder: tk.attendeeName, zone: tk.zoneName, msg: `APPROVED // ${tk.zoneName} (${tk.quantity} PASSES) • TOTP #${totpWindow}` });
+        }
+        setScanLogs((prev) => [{ id: 'SCN-' + Date.now(), serial, holder: tk?.attendeeName || 'UNKNOWN', outcome, time: now }, ...prev]);
+      };
+
+      const handleCreateEvent = (e) => {
+        e.preventDefault();
+        if (!newEventForm.title.trim() || !newEventForm.artist.trim() || !newEventForm.venue.trim()) {
+          return notify('Missing Fields', 'Please enter event title, artist, and venue.');
+        }
+        const created = {
+          id: 'evt-' + Date.now(),
+          title: newEventForm.title.trim().toUpperCase(),
+          artist: newEventForm.artist.trim(),
+          trackTitle: `${newEventForm.artist.trim()} — Live Arena Stem (Official Mix)`,
+          audioProfile: { bpm: 108, scale: [164.81, 196.0, 246.94, 329.63], subFreq: 46, leadWave: 'sawtooth', style: 'ppop' },
+          subtitle: newEventForm.subtitle.trim() || `Live stadium concert showcase in ${newEventForm.city.trim() || 'India'}`,
+          category: newEventForm.category,
+          date: (newEventForm.date.trim() || '14 FEB 2027').toUpperCase(),
+          time: newEventForm.time.trim() || '7:30 PM IST',
+          venue: newEventForm.venue.trim(),
+          city: newEventForm.city.trim() || 'New Delhi',
+          basePrice: Math.max(499, Number(newEventForm.basePrice) || 1999),
+          demandMultiplier: Number(newEventForm.demandMultiplier) || 1.1,
+          soldOut: false,
+          image: newEventForm.image.trim() || INITIAL_EVENTS[0].image
+        };
+        setEvents((prev) => [created, ...prev]);
+        setNewEventForm({
+          title: '',
+          artist: '',
+          subtitle: '',
+          venue: '',
+          city: '',
+          date: '',
+          time: '7:30 PM IST',
+          category: 'Concerts',
+          basePrice: 1999,
+          demandMultiplier: 1.15,
+          image: 'https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?auto=format&fit=crop&w=1200&q=80'
+        });
+        notify('Tour Published', `${created.title} is now live on EventNexus.`);
+      };
+
+      const duplicateEventById = (ev) => {
+        const copy = {
+          ...ev,
+          id: 'evt-' + Date.now(),
+          title: `${ev.title} (ENCORE SHOW)`,
+          soldOut: false
+        };
+        setEvents((prev) => [copy, ...prev]);
+        notify('Tour Duplicated', `${copy.title} created.`);
+      };
+
+      const startEditingEvent = (ev) => {
+        setEditingEventId(ev.id);
+        setEditDraft({
+          title: ev.title,
+          artist: ev.artist,
+          subtitle: ev.subtitle || '',
+          venue: ev.venue,
+          city: ev.city,
+          date: ev.date,
+          time: ev.time || '7:30 PM IST',
+          category: ev.category,
+          basePrice: ev.basePrice,
+          demandMultiplier: ev.demandMultiplier || 1.1,
+          image: ev.image
+        });
+      };
+
+      const saveEditedEvent = (id) => {
+        setEvents((prev) =>
+          prev.map((ev) =>
+            ev.id === id
+              ? {
+                  ...ev,
+                  title: editDraft.title.trim() || ev.title,
+                  artist: editDraft.artist.trim() || ev.artist,
+                  subtitle: editDraft.subtitle.trim() || ev.subtitle,
+                  venue: editDraft.venue.trim() || ev.venue,
+                  city: editDraft.city.trim() || ev.city,
+                  date: editDraft.date.trim() || ev.date,
+                  time: editDraft.time.trim() || ev.time,
+                  category: editDraft.category || ev.category,
+                  basePrice: Math.max(299, Number(editDraft.basePrice) || ev.basePrice),
+                  demandMultiplier: Math.max(0.8, Number(editDraft.demandMultiplier) || ev.demandMultiplier || 1.1),
+                  image: editDraft.image.trim() || ev.image
+                }
+              : ev
+          )
+        );
+        setEditingEventId(null);
+        notify('Event Updated', 'Tour details and dynamic zone pricing updated.');
+      };
+
+      const toggleEventSoldOut = (id) => {
+        setEvents((prev) =>
+          prev.map((ev) => (ev.id === id ? { ...ev, soldOut: !ev.soldOut } : ev))
+        );
+        notify('Inventory Status Changed', 'Show availability updated across storefront.');
+      };
+
+      const deleteEventById = (id) => {
+        if (events.length <= 1) {
+          return notify('Action Blocked', 'At least one active tour must remain on the platform.');
+        }
+        setEvents((prev) => prev.filter((ev) => ev.id !== id));
+        if (editingEventId === id) setEditingEventId(null);
+        notify('Event Removed', 'Tour deleted from catalog.');
+      };
+
+      const exportSalesCsv = () => {
+        const headers = ['Serial,Event,Zone,Holder,Quantity,AmountINR,Gateway,Ref,Status,CheckedIn'];
+        const rows = tickets.map((t) =>
+          [t.id, `"${t.eventTitle}"`, `"${t.zoneName}"`, `"${t.attendeeName}"`, t.quantity, t.amountPaid, t.gateway, t.paymentRef, t.status, t.checkedIn ? 'YES' : 'NO'].join(',')
+        );
+        const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n');
+        const link = document.createElement('a');
+        link.setAttribute('href', encodeURI(csvContent));
+        link.setAttribute('download', `eventnexus_ledger_${Date.now()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        notify('CSV Exported', `${tickets.length} ticket records downloaded.`);
+      };
+
+      // Floating Nexus AI Concierge State
+      const [aiOpen, setAiOpen] = useState(false);
+      const [aiInput, setAiInput] = useState('');
+      const [aiMessages, setAiMessages] = useState([
+        { id: 'w1', sender: 'bot', text: 'Namaste! Ask me about Karan Aujla, Samay Raina, Diljit Dosanjh, Dr. Satinder Sartaaj @ LPU, VVIP lounges, or stadium acoustics.', eventIds: [] }
+      ]);
+
+      const sendAiQuery = (qText) => {
+        const q = (qText || aiInput).trim();
+        if (!q) return;
+        setAiInput('');
+        const lower = q.toLowerCase();
+        const matches = events.filter((e) =>
+          `${e.title} ${e.artist} ${e.city} ${e.venue} ${e.category}`.toLowerCase().split(/\s+/).some((w) => w.length >= 3 && lower.includes(w))
+        );
+        const picks = (matches.length ? matches : events.slice(0, 2)).slice(0, 3);
+        const reply = `Here are the matching EventNexus tours: ${picks.map((p) => `${p.artist} (${p.city}, ${p.date}) from ${formatINR(p.basePrice)}`).join(' • ')}. Tap Book to test the 360° Zone & Audio simulator!`;
+        setAiMessages((prev) => [
+          ...prev,
+          { id: 'u-' + Date.now(), sender: 'user', text: q },
+          { id: 'b-' + Date.now(), sender: 'bot', text: reply, eventIds: picks.map((p) => p.id) }
+        ]);
+      };
+
+      const spotlightEvent = events[spotlightIdx % events.length] || events[0];
+      const filteredEvents = events.filter((ev) => {
+        const catOk = category === 'All' || ev.category === category;
+        const q = search.trim().toLowerCase();
+        const qOk = !q || `${ev.title} ${ev.artist} ${ev.city} ${ev.venue}`.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+
+      return (
+        <div className="min-h-screen bg-[#0A0B14] text-slate-100 flex flex-col">
+          {/* TOP HEADER */}
+          <header className="sticky top-0 z-40 bg-[#0A0B14]/95 backdrop-blur-xl border-b border-white/10">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+              <button onClick={() => setView('landing')} className="flex items-center gap-2.5 text-left cursor-pointer group">
+                <div className="w-9 h-9 rounded-xl bg-[#FFD629] text-black flex items-center justify-center font-display font-black text-lg shadow-lg shadow-[#FFD629]/20 group-hover:scale-105 transition">
+                  EN
+                </div>
+                <div>
+                  <div className="font-display text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-1.5">
+                    EventNexus
+                    <span className="px-1.5 py-0.5 rounded bg-[#FFD629] text-black font-mono text-[9px] font-black uppercase">INDIA</span>
+                  </div>
+                  <div className="text-[10px] text-slate-400 hidden md:block">360° Stadium Zones • Acoustic DSP • TOTP SmartGate</div>
+                </div>
+              </button>
+
+              <div className="relative flex-1 min-w-[180px] max-w-xs">
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search Karan Aujla, LPU, Delhi..."
+                  className="w-full pl-3.5 pr-8 py-2 rounded-full bg-[#131628] border border-white/10 focus:border-[#FFD629] text-xs text-white placeholder-slate-500 outline-none transition"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs">⌕</span>
+              </div>
+
+              <div className="flex items-center bg-[#131628] p-1 rounded-full border border-white/10 text-[11px] font-extrabold">
+                {['EN', 'HI', 'PA'].map((code) => (
+                  <button
+                    key={code}
+                    onClick={() => setLang(code)}
+                    className={`px-2.5 py-1 rounded-full cursor-pointer transition ${lang === code ? 'bg-[#FFD629] text-black' : 'text-slate-400 hover:text-white'}`}
+                  >
+                    {code === 'EN' ? 'EN' : code === 'HI' ? 'हिंदी' : 'ਪੰਜਾਬੀ'}
+                  </button>
+                ))}
+              </div>
+
+              <nav className="flex flex-wrap items-center gap-1 bg-[#131628] p-1 rounded-2xl sm:rounded-full border border-white/10">
+                {[
+                  { id: 'landing', label: 'India Tours' },
+                  { id: 'resale', label: 'Resale & Transfer', badge: resaleListings.filter((r) => r.status === 'ACTIVE').length + transfers.filter((t) => t.status === 'PENDING').length },
+                  { id: 'wallet', label: 'My Wallet', badge: tickets.filter((t) => t.status === 'VALID').length },
+                  { id: 'support', label: 'Support & Reviews' },
+                  { id: 'admin', label: 'Admin & Scanner' }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    onClick={() => setView(tab.id)}
+                    className={`px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition flex items-center gap-1.5 ${
+                      view === tab.id ? 'bg-[#FFD629] text-black shadow' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                    }`}
+                  >
+                    <span>{tab.label}</span>
+                    {tab.badge > 0 && (
+                      <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono font-black ${view === tab.id ? 'bg-black text-[#FFD629]' : 'bg-white/15 text-[#FFD629]'}`}>
+                        {tab.badge}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </nav>
+            </div>
+          </header>
+
+          {/* LIVE GLOBAL SALE PROMO BANNER (APPEARS AUTOMATICALLY WHEN WINTER/SUMMER/FLASH SALE IS ACTIVE) */}
+          {activeSale?.discountPct > 0 && (
+            <div className="bg-gradient-to-r from-[#121526] via-[#1C2242] to-[#121526] border-b border-[#FFD629]/40 px-4 py-2 text-center">
+              <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-center gap-2 text-xs">
+                <span className="px-2.5 py-0.5 rounded-full bg-[#FFD629] text-black font-mono text-[10px] font-black uppercase">
+                  {activeSale.badge}
+                </span>
+                <span className="text-slate-200 font-semibold">
+                  <strong>{activeSale.name}</strong> is LIVE! All stadium zones automatically reduced by <strong className="text-[#FFD629]">{activeSale.discountPct}% OFF</strong>.
+                </span>
+                {activeSale.code && activeSale.code !== 'NONE' && (
+                  <span className="px-2 py-0.5 rounded bg-black/50 border border-white/15 font-mono text-[10px] text-emerald-300">
+                    Extra Coupon: {activeSale.code}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 1: LANDING / INDIA TOURS */}
+          {view === 'landing' && (
+            <main className="flex-1">
+              {/* HERO CAROUSEL */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-5">
+                <div
+                  onMouseEnter={() => setHeroPaused(true)}
+                  onMouseLeave={() => setHeroPaused(false)}
+                  className="relative rounded-3xl overflow-hidden border border-white/15 bg-[#121526] shadow-2xl"
+                >
+                  <div key={spotlightEvent.id} className="animate-hero-fade relative min-h-[340px] sm:min-h-[410px] flex flex-col justify-between p-6 sm:p-10">
+                    <img src={spotlightEvent.image} alt={spotlightEvent.title} className="absolute inset-0 w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-[#0A0B14]/95 via-[#0E1229]/80 to-[#0A0B14]/45" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B14] via-transparent to-black/30" />
+
+                    <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1 rounded-full bg-[#FFD629] text-black text-[10px] font-black uppercase tracking-wider">
+                          {spotlightEvent.category} • 360° STADIUM ZONES
+                        </span>
+                        <span className="px-3 py-1 rounded-full bg-[#0A0B14]/85 border border-white/15 text-xs font-mono text-slate-200">
+                          {spotlightEvent.date} • {spotlightEvent.city}
+                        </span>
+                      </div>
+                      <span className="px-3 py-1 rounded-full bg-[#0A0B14]/85 border border-white/15 font-mono text-xs font-bold text-[#FFD629]">
+                        SHOW 0{(spotlightIdx % events.length) + 1} / 0{events.length}
+                      </span>
+                    </div>
+
+                    <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-end pt-8">
+                      <div className="lg:col-span-8 space-y-3">
+                        <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-[1.07]">
+                          {spotlightEvent.title}
+                        </h1>
+                        <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+                          {spotlightEvent.subtitle} — <span className="text-[#FFD629] font-semibold">{spotlightEvent.venue}</span>
+                        </p>
+                        <div className="pt-2 flex flex-wrap items-center gap-3">
+                          <button
+                            onClick={() => openBookingForEvent(spotlightEvent)}
+                            className="px-6 py-3.5 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase tracking-wider shadow-lg shadow-[#FFD629]/30 cursor-pointer transition transform hover:scale-[1.02] flex items-center gap-2"
+                          >
+                            <span>SELECT CONCERT ZONE &amp; HEAR AUDIO • FROM {formatINR(applyGlobalSalePrice(spotlightEvent.basePrice))}</span>
+                            {activeSale?.discountPct > 0 && (
+                              <span className="line-through opacity-60 font-mono text-[11px]">{formatINR(spotlightEvent.basePrice)}</span>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="lg:col-span-4 flex lg:justify-end">
+                        <div className="w-full sm:w-72 p-4 rounded-2xl bg-[#0A0B14]/90 backdrop-blur border border-white/15">
+                          <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">ARENA CAPACITY &amp; ZONES</div>
+                          <div className="text-lg font-extrabold text-white mt-0.5">{spotlightEvent.artist}</div>
+                          <div className="text-xs font-mono font-bold text-emerald-400 mt-1">2,800 Total Capacity • 3 VVIP Suites</div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setSpotlightIdx((p) => (p - 1 + events.length) % events.length)}
+                    aria-label="Previous"
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#0A0B14]/80 hover:bg-[#FFD629] text-white hover:text-black border border-white/15 flex items-center justify-center font-bold cursor-pointer transition"
+                  >
+                    ‹
+                  </button>
+                  <button
+                    onClick={() => setSpotlightIdx((p) => (p + 1) % events.length)}
+                    aria-label="Next"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-[#0A0B14]/80 hover:bg-[#FFD629] text-white hover:text-black border border-white/15 flex items-center justify-center font-bold cursor-pointer transition"
+                  >
+                    ›
+                  </button>
+
+                  <div className="h-1 w-full bg-white/10">
+                    <div
+                      className="h-full bg-[#FFD629] transition-all duration-300"
+                      style={{ width: `${(((spotlightIdx % events.length) + 1) / events.length) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* LEFT-TO-RIGHT YELLOW TOUR MARQUEE TICKER */}
+              <div className="bg-[#FFD629] text-black py-2.5 border-y border-black overflow-hidden">
+                <div className="animate-ticker-ltr font-mono text-[11px] font-black uppercase tracking-wider">
+                  {[0, 1].map((dup) => (
+                    <div key={dup} className="flex items-center gap-6 px-4 shrink-0">
+                      <span>KARAN AUJLA P-POP TOUR</span>
+                      <span>•</span>
+                      <span>SAMAY RAINA LIVE</span>
+                      <span>•</span>
+                      <span>DILJIT DOSANJH CHANDIGARH</span>
+                      <span>•</span>
+                      <span>DR. SATINDER SARTAAJ @ LPU PHAGWARA</span>
+                      <span>•</span>
+                      <span>COLDPLAY AHMEDABAD</span>
+                      <span>•</span>
+                      <span>ARIJIT SINGH MUMBAI</span>
+                      <span>•</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* NEXUS AI PERSONALIZED MATCH CARDS */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-9">
+                <div className="rounded-3xl bg-[#121526] border border-[#FFD629]/30 p-5 sm:p-7 shadow-xl space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="px-3 py-1 rounded-full bg-[#FFD629]/15 border border-[#FFD629]/30 text-[10px] font-mono font-bold uppercase tracking-widest text-[#FFD629]">
+                        NEXUS AI PERSONALIZED MATCH ENGINE
+                      </span>
+                      <h2 className="text-xl sm:text-2xl font-bold text-white mt-2">Recommended For You</h2>
+                    </div>
+                    <button
+                      onClick={() => {
+                        setPrefs({ artistViews: {}, categoryViews: {}, savedIds: [] });
+                        notify('AI Preferences Reset', 'Browsing history cleared.');
+                      }}
+                      className="px-3.5 py-2 rounded-full bg-[#0A0B14] hover:bg-white/10 border border-white/15 text-xs font-bold text-[#FFD629] cursor-pointer transition"
+                    >
+                      Reset AI Preferences
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {recommendedTours.map(({ ev, matchPct, reason }) => (
+                      <div key={ev.id} className="rounded-2xl bg-[#0A0B14] border border-white/10 hover:border-[#FFD629] overflow-hidden flex flex-col justify-between transition">
+                        <div>
+                          <div className="relative h-36">
+                            <img src={ev.image} alt={ev.title} className="w-full h-full object-cover" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0B14] via-black/30 to-transparent" />
+                            <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#FFD629] text-black text-[9px] font-black uppercase truncate">{reason}</span>
+                              <span className="px-2.5 py-0.5 rounded-full bg-[#121526]/95 border border-white/15 font-mono text-[10px] font-bold text-emerald-400 shrink-0">{matchPct}% Match</span>
+                            </div>
+                            <div className="absolute bottom-2 left-3 right-3 flex justify-between text-[11px] font-mono">
+                              <span className="text-white font-bold">{ev.date}</span>
+                              <span className="text-[#FFD629] font-bold">{ev.city}</span>
+                            </div>
+                          </div>
+                          <div className="p-4">
+                            <h3 className="text-sm font-bold text-white truncate">{ev.title}</h3>
+                            <p className="text-[11px] text-slate-400 mt-1">7 Zones • Acoustic Preview Ready</p>
+                          </div>
+                        </div>
+                        <div className="px-4 pb-4 pt-2 border-t border-white/10 flex items-center justify-between">
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="text-sm font-extrabold text-[#FFD629]">{formatINR(applyGlobalSalePrice(ev.basePrice))}</span>
+                            {activeSale?.discountPct > 0 && (
+                              <span className="text-[11px] font-mono text-slate-500 line-through">{formatINR(ev.basePrice)}</span>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => openBookingForEvent(ev)}
+                            className="px-3.5 py-1.5 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-[11px] font-black uppercase cursor-pointer"
+                          >
+                            Book Zone
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </section>
+
+              {/* ALL INDIA TOURS GRID */}
+              <section className="max-w-7xl mx-auto px-4 sm:px-6 py-10 space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-2xl sm:text-3xl font-bold text-white">Upcoming Concerts &amp; Stadium Tours</h2>
+                  <div className="flex flex-wrap gap-2">
+                    {['All', 'Concerts', 'Campus & Sufi', 'Comedy', 'Festivals'].map((c) => (
+                      <button
+                        key={c}
+                        onClick={() => setCategory(c)}
+                        className={`px-4 py-1.5 rounded-full text-xs font-extrabold cursor-pointer transition ${
+                          category === c ? 'bg-[#FFD629] text-black' : 'bg-[#121526] text-slate-300 border border-white/10 hover:text-white'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredEvents.map((ev) => {
+                    const isSaved = prefs.savedIds.includes(ev.id);
+                    return (
+                      <article key={ev.id} className="rounded-3xl bg-[#121526] border border-white/10 hover:border-[#FFD629] overflow-hidden flex flex-col justify-between transition group">
+                        <div>
+                          <div className="relative h-48 overflow-hidden">
+                            <img src={ev.image} alt={ev.title} className="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                            <div className="absolute inset-0 bg-gradient-to-t from-[#121526] via-transparent to-black/30" />
+                            <span className="absolute top-3 left-3 px-3 py-1 rounded-full bg-[#0A0B14]/90 text-[#FFD629] text-[10px] font-black uppercase">{ev.category}</span>
+                            <button
+                              onClick={() => {
+                                setPrefs((prev) => ({
+                                  ...prev,
+                                  savedIds: isSaved ? prev.savedIds.filter((id) => id !== ev.id) : [...prev.savedIds, ev.id]
+                                }));
+                              }}
+                              className={`absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[#0A0B14]/85 text-[10px] font-bold cursor-pointer ${
+                                isSaved ? 'text-[#FFD629] border border-[#FFD629]/50' : 'text-slate-300 border border-white/10'
+                              }`}
+                            >
+                              {isSaved ? '★ Saved' : '☆ Save'}
+                            </button>
+                          </div>
+                          <div className="p-5 space-y-2">
+                            <div className="flex items-center justify-between text-[11px] font-mono">
+                              <span className="text-[#FFD629] font-bold">{ev.date} • {ev.time}</span>
+                              <span className="text-emerald-400 font-bold">2,800 Cap</span>
+                            </div>
+                            <h3 className="text-lg font-bold text-white leading-snug">{ev.title}</h3>
+                            <p className="text-xs text-slate-400 line-clamp-2">{ev.subtitle}</p>
+                            <div className="text-xs text-slate-300 pt-1">📍 {ev.venue}</div>
+                          </div>
+                        </div>
+                        <div className="px-5 pb-5 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] font-mono uppercase text-slate-400 block">
+                              {activeSale?.discountPct > 0 ? `${activeSale.name} (-${activeSale.discountPct}%)` : 'SILVER FROM'}
+                            </span>
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-xl font-black text-white">{formatINR(applyGlobalSalePrice(ev.basePrice))}</span>
+                              {activeSale?.discountPct > 0 && (
+                                <span className="text-xs font-mono text-slate-500 line-through">{formatINR(ev.basePrice)}</span>
+                              )}
+                            </div>
+                          </div>
+                          {ev.soldOut ? (
+                            <span className="px-4 py-2.5 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-black uppercase tracking-wider">
+                              Sold Out
+                            </span>
+                          ) : (
+                            <button
+                              onClick={() => openBookingForEvent(ev)}
+                              className="px-4 py-2.5 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase tracking-wider cursor-pointer transition"
+                            >
+                              Select Concert Zone
+                            </button>
+                          )}
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            </main>
+          )}
+          {/* VIEW 5: COMPREHENSIVE 5-TAB ADMIN & ORGANIZER COMMAND CENTER */}
+          {view === 'admin' && (
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-10">
+              {!adminUnlocked ? (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (adminPinInput.trim() === ADMIN_PIN) {
+                      setAdminUnlocked(true);
+                      setAdminPinInput('');
+                      setAdminPinError('');
+                      notify('Command Center Unlocked', 'Organizer operations & SmartGate active.');
+                    } else {
+                      setAdminPinError('Invalid organizer passcode. Access denied.');
+                    }
+                  }}
+                  className="max-w-md mx-auto rounded-3xl bg-[#121526] border-2 border-[#FFD629] p-7 space-y-4 shadow-2xl"
+                >
+                  <div className="flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[#FFD629] font-extrabold">
+                    <Icon name="shield" className="w-4 h-4" />
+                    <span>RESTRICTED ORGANIZER &amp; GATE ACCESS</span>
+                  </div>
+                  <h1 className="text-2xl font-bold text-white">Organizer Command Center</h1>
+                  <p className="text-xs text-slate-400">Authenticate with your authorized organizer passcode to manage tours, global sale campaigns, revenue analytics, and SmartGate entry verification.</p>
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    value={adminPinInput}
+                    onChange={(e) => setAdminPinInput(e.target.value)}
+                    placeholder="Enter organizer passcode"
+                    className="w-full px-4 py-3 rounded-xl bg-[#0A0B14] border border-white/15 text-sm font-mono text-white outline-none focus:border-[#FFD629]"
+                  />
+                  {adminPinError && <div className="text-xs text-rose-400 font-bold">{adminPinError}</div>}
+                  <button type="submit" className="w-full py-3 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase tracking-wider cursor-pointer transition">
+                    Authenticate &amp; Open Console
+                  </button>
+                </form>
+              ) : (
+                <div className="space-y-6">
+                  {/* Top Command Center Header & 5-Tab Navigation */}
+                  <div className="rounded-3xl bg-[#121526] border border-[#FFD629]/35 p-6 space-y-5 shadow-2xl">
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-[10px] font-mono font-black text-emerald-300">ORGANIZER SESSION ACTIVE</span>
+                          {activeSale?.discountPct > 0 && (
+                            <span className="px-2.5 py-0.5 rounded-full bg-[#FFD629] text-black font-mono text-[10px] font-black uppercase">
+                              ACTIVE OFFER: {activeSale.name} (-{activeSale.discountPct}%)
+                            </span>
+                          )}
+                        </div>
+                        <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1.5">Organizer Command Center</h1>
+                      </div>
+                      <button
+                        onClick={() => {
+                          stopGateCamera();
+                          setAdminUnlocked(false);
+                        }}
+                        className="px-4 py-2 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-black uppercase cursor-pointer"
+                      >
+                        Lock Console
+                      </button>
+                    </div>
+
+                    {/* 5 Separated Workspace Tabs */}
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-white/10">
+                      {[
+                        { id: 'events', label: `1. Events & Tours (${events.length})` },
+                        { id: 'offers', label: `2. Sales & Offers Engine (${activeSale.discountPct > 0 ? activeSale.discountPct + '% OFF' : 'Standard'})` },
+                        { id: 'revenue', label: `3. Revenue & Sales Ledger (${tickets.length})` },
+                        { id: 'scanner', label: '4. SmartGate Scanner' },
+                        { id: 'system', label: '5. System & Data' }
+                      ].map((t) => (
+                        <button
+                          key={t.id}
+                          onClick={() => setAdminTab(t.id)}
+                          className={`px-4 py-2.5 rounded-2xl text-xs font-black uppercase tracking-wide cursor-pointer transition ${
+                            adminTab === t.id
+                              ? 'bg-[#FFD629] text-black shadow-lg shadow-[#FFD629]/20'
+                              : 'bg-[#0A0B14] text-slate-300 hover:text-white border border-white/10'
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* TAB 1: EVENTS & TOURS CRUD */}
+                  {adminTab === 'events' && (
+                    <div className="space-y-6">
+                      {/* Create New Tour Form */}
+                      <form onSubmit={handleCreateEvent} className="rounded-3xl bg-[#121526] border border-[#FFD629]/30 p-6 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] font-mono uppercase tracking-widest text-[#FFD629] font-bold">CREATE &amp; PUBLISH STADIUM SHOW</span>
+                            <h2 className="text-lg font-bold text-white">Add New Concert / Tour</h2>
+                          </div>
+                          <span className="text-xs text-slate-400">Automatically provisions 7 stadium zones (2,800 capacity)</span>
+                        </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                          <input
+                            type="text"
+                            required
+                            value={newEventForm.title}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, title: e.target.value }))}
+                            placeholder="Event Title *"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-bold text-white"
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={newEventForm.artist}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, artist: e.target.value }))}
+                            placeholder="Artist / Headliner *"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            required
+                            value={newEventForm.venue}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, venue: e.target.value }))}
+                            placeholder="Stadium / Venue *"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            value={newEventForm.city}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, city: e.target.value }))}
+                            placeholder="City (e.g. Mumbai)"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs text-white"
+                          />
+                          <input
+                            type="text"
+                            value={newEventForm.date}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, date: e.target.value }))}
+                            placeholder="Date (e.g. 14 FEB 2027)"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono text-white"
+                          />
+                          <input
+                            type="text"
+                            value={newEventForm.time}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, time: e.target.value }))}
+                            placeholder="Showtime (e.g. 7:30 PM IST)"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono text-white"
+                          />
+                          <select
+                            value={newEventForm.category}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, category: e.target.value }))}
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-bold text-white"
+                          >
+                            {['Concerts', 'Campus & Sufi', 'Comedy', 'Festivals'].map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            min="299"
+                            value={newEventForm.basePrice}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, basePrice: e.target.value }))}
+                            placeholder="Base Silver Price (₹)"
+                            className="px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono font-bold text-white"
+                          />
+                          <input
+                            type="text"
+                            value={newEventForm.subtitle}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, subtitle: e.target.value }))}
+                            placeholder="Short Show Tagline / Description"
+                            className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs text-white"
+                          />
+                          <input
+                            type="url"
+                            value={newEventForm.image}
+                            onChange={(e) => setNewEventForm((p) => ({ ...p, image: e.target.value }))}
+                            placeholder="Poster Cover Image URL"
+                            className="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs text-white"
+                          />
+                        </div>
+
+                        <button type="submit" className="px-6 py-3 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase tracking-wider cursor-pointer">
+                          + Publish Tour to Live Storefront
+                        </button>
+                      </form>
+
+                      {/* Existing Tours Search & Inline Edit / Duplicate / Sold-Out / Delete Manager */}
+                      <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <h2 className="text-lg font-bold text-white">Active Tours Catalog ({events.length})</h2>
+                            <p className="text-xs text-slate-400">Edit pricing, duplicate encore dates, toggle Sold-Out status, or delete tours.</p>
+                          </div>
+                          <input
+                            type="text"
+                            value={adminEventSearch}
+                            onChange={(e) => setAdminEventSearch(e.target.value)}
+                            placeholder="Filter tours by artist or city..."
+                            className="px-4 py-2 rounded-full bg-[#0A0B14] border border-white/15 text-xs text-white w-full sm:w-64 outline-none focus:border-[#FFD629]"
+                          />
+                        </div>
+
+                        <div className="space-y-3">
+                          {events
+                            .filter((ev) => `${ev.title} ${ev.artist} ${ev.city}`.toLowerCase().includes(adminEventSearch.toLowerCase()))
+                            .map((ev) => {
+                              const isEditing = editingEventId === ev.id;
+                              const saleBase = applyGlobalSalePrice(ev.basePrice);
+                              return (
+                                <div key={ev.id} className="rounded-2xl bg-[#0A0B14] border border-white/10 p-4">
+                                  {isEditing ? (
+                                    <div className="space-y-3">
+                                      <div className="text-xs font-black uppercase text-[#FFD629]">Editing Tour: {ev.title}</div>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                                        <input
+                                          type="text"
+                                          value={editDraft.title}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, title: e.target.value }))}
+                                          placeholder="Event Title"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-[#FFD629]/50 text-xs font-bold text-white"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={editDraft.artist}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, artist: e.target.value }))}
+                                          placeholder="Artist"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs text-white"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={editDraft.venue}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, venue: e.target.value }))}
+                                          placeholder="Venue"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs text-white"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={editDraft.city}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, city: e.target.value }))}
+                                          placeholder="City"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs text-white"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={editDraft.date}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, date: e.target.value }))}
+                                          placeholder="Date"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs font-mono text-white"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={editDraft.time}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, time: e.target.value }))}
+                                          placeholder="Time"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs font-mono text-white"
+                                        />
+                                        <select
+                                          value={editDraft.category}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, category: e.target.value }))}
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs text-white"
+                                        >
+                                          {['Concerts', 'Campus & Sufi', 'Comedy', 'Festivals'].map((c) => (
+                                            <option key={c} value={c}>{c}</option>
+                                          ))}
+                                        </select>
+                                        <input
+                                          type="number"
+                                          value={editDraft.basePrice}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, basePrice: e.target.value }))}
+                                          placeholder="Base Price (₹)"
+                                          className="px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs font-mono font-bold text-[#FFD629]"
+                                        />
+                                        <input
+                                          type="text"
+                                          value={editDraft.subtitle}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, subtitle: e.target.value }))}
+                                          placeholder="Subtitle / Description"
+                                          className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs text-white"
+                                        />
+                                        <input
+                                          type="url"
+                                          value={editDraft.image}
+                                          onChange={(e) => setEditDraft((d) => ({ ...d, image: e.target.value }))}
+                                          placeholder="Poster Image URL"
+                                          className="sm:col-span-2 px-3 py-2 rounded-xl bg-[#121526] border border-white/15 text-xs text-white"
+                                        />
+                                      </div>
+                                      <div className="flex flex-wrap gap-2">
+                                        <button
+                                          onClick={() => saveEditedEvent(ev.id)}
+                                          className="px-4 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black text-xs font-black uppercase cursor-pointer"
+                                        >
+                                          Save Changes
+                                        </button>
+                                        <button
+                                          onClick={() => setEditingEventId(null)}
+                                          className="px-4 py-1.5 rounded-xl bg-white/10 text-slate-300 text-xs font-bold cursor-pointer"
+                                        >
+                                          Cancel
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                                      <div className="flex items-center gap-3.5 min-w-0">
+                                        <img src={ev.image} alt={ev.title} className="w-16 h-16 rounded-xl object-cover shrink-0 border border-white/10" />
+                                        <div className="min-w-0">
+                                          <div className="flex flex-wrap items-center gap-2">
+                                            <span className="px-2 py-0.5 rounded bg-[#FFD629]/15 text-[#FFD629] font-mono text-[10px] font-bold">{ev.category}</span>
+                                            <span className="text-[11px] font-mono text-slate-400">{ev.date} • {ev.city}</span>
+                                            {ev.soldOut && (
+                                              <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 font-mono text-[10px] font-black">SOLD OUT</span>
+                                            )}
+                                          </div>
+                                          <div className="text-sm font-bold text-white truncate mt-0.5">{ev.title}</div>
+                                          <div className="text-xs text-slate-400 truncate">
+                                            {ev.venue} • Base Silver: <strong className="text-white">{formatINR(ev.basePrice)}</strong>
+                                            {activeSale?.discountPct > 0 && (
+                                              <span className="text-emerald-400 font-bold"> → Live Sale Price: {formatINR(saleBase)}</span>
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                                        <button
+                                          onClick={() => startEditingEvent(ev)}
+                                          className="px-3.5 py-2 rounded-xl bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase cursor-pointer"
+                                        >
+                                          Edit
+                                        </button>
+                                        <button
+                                          onClick={() => duplicateEventById(ev)}
+                                          className="px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/40 text-sky-300 text-xs font-extrabold uppercase cursor-pointer"
+                                        >
+                                          Duplicate
+                                        </button>
+                                        <button
+                                          onClick={() => toggleEventSoldOut(ev.id)}
+                                          className={`px-3.5 py-2 rounded-xl text-xs font-extrabold uppercase cursor-pointer border ${
+                                            ev.soldOut
+                                              ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-300'
+                                              : 'bg-amber-500/15 border-amber-400/40 text-amber-300'
+                                          }`}
+                                        >
+                                          {ev.soldOut ? 'Reopen' : 'Sold Out'}
+                                        </button>
+                                        <button
+                                          onClick={() => deleteEventById(ev.id)}
+                                          className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-extrabold uppercase cursor-pointer"
+                                        >
+                                          Delete
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 2: 5-PRESET GLOBAL SALES & OFFERS ENGINE (WINTER SALE, SUMMER SALE, ETC.) */}
+                  {adminTab === 'offers' && (
+                    <div className="space-y-6">
+                      <div className="rounded-3xl bg-[#121526] border border-[#FFD629]/35 p-6 space-y-5">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <span className="text-[10px] font-mono uppercase tracking-widest text-[#FFD629] font-extrabold">ONE-CLICK GLOBAL CAMPAIGN PRICING</span>
+                            <h2 className="text-xl font-bold text-white mt-0.5">Seasonal Sales &amp; Platform-Wide Price Slashes</h2>
+                            <p className="text-xs text-slate-400 mt-0.5">Activating any sale immediately reduces ticket prices across all 6 tours, all 7 stadium zones, and checkout.</p>
+                          </div>
+                          <div className="px-4 py-2 rounded-2xl bg-[#0A0B14] border border-white/15 text-xs">
+                            Active Campaign: <strong className="text-[#FFD629]">{activeSale.name}</strong> ({activeSale.discountPct}% OFF)
+                          </div>
+                        </div>
+
+                        {/* 5 One-Click Global Sale Cards */}
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5">
+                          {SALE_PRESETS.map((preset) => {
+                            const isSelected = activeSale.id === preset.id;
+                            return (
+                              <div
+                                key={preset.id}
+                                className={`rounded-2xl p-4 border flex flex-col justify-between transition ${
+                                  isSelected
+                                    ? 'bg-[#FFD629]/15 border-[#FFD629] shadow-lg shadow-[#FFD629]/15'
+                                    : 'bg-[#0A0B14] border-white/10 hover:border-white/25'
+                                }`}
+                              >
+                                <div className="space-y-2">
+                                  <span
+                                    className="inline-block px-2.5 py-0.5 rounded-full font-mono text-[9px] font-black uppercase"
+                                    style={{ backgroundColor: preset.accent + '25', color: preset.accent }}
+                                  >
+                                    {preset.badge}
+                                  </span>
+                                  <h3 className="text-base font-bold text-white">{preset.name}</h3>
+                                  <div className="text-2xl font-black text-[#FFD629]">
+                                    {preset.discountPct === 0 ? '0% OFF' : `-${preset.discountPct}% OFF`}
+                                  </div>
+                                  <p className="text-[11px] text-slate-400 leading-relaxed">{preset.desc}</p>
+                                </div>
+
+                                <button
+                                  onClick={() => {
+                                    setActiveSale(preset);
+                                    notify(`${preset.name} Activated`, preset.discountPct > 0 ? `All ticket prices reduced by ${preset.discountPct}% platform-wide.` : 'Restored standard base ticket prices.');
+                                  }}
+                                  className={`mt-4 w-full py-2.5 rounded-xl text-xs font-black uppercase cursor-pointer transition ${
+                                    isSelected
+                                      ? 'bg-emerald-400 text-black'
+                                      : 'bg-[#FFD629] hover:bg-[#ffe055] text-black'
+                                  }`}
+                                >
+                                  {isSelected ? '✓ Active Now' : 'Activate Offer'}
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Custom Flash Sale Builder & Promo Coupon Codes */}
+                      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-4">
+                          <h3 className="text-lg font-bold text-white">Custom Percentage Flash Sale</h3>
+                          <p className="text-xs text-slate-400">Launch a custom global discount percentage (5% to 50% off) with your own campaign title.</p>
+                          <div className="space-y-3">
+                            <input
+                              type="text"
+                              value={customSaleName}
+                              onChange={(e) => setCustomSaleName(e.target.value)}
+                              placeholder="Campaign Name (e.g. Diwali Mega Sale)"
+                              className="w-full px-4 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-bold text-white"
+                            />
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-slate-300">Discount Slash: <strong className="text-[#FFD629] font-mono">{customDiscountPct}% OFF</strong></span>
+                              <input
+                                type="range"
+                                min="5"
+                                max="50"
+                                step="5"
+                                value={customDiscountPct}
+                                onChange={(e) => setCustomDiscountPct(Number(e.target.value))}
+                                className="w-48 accent-[#FFD629]"
+                              />
+                            </div>
+                            <button
+                              onClick={() => {
+                                const customObj = {
+                                  id: 'CUSTOM_FLASH',
+                                  name: customSaleName.trim() || 'Flash Sale',
+                                  badge: `FLASH SALE • ${customDiscountPct}% OFF`,
+                                  discountPct: customDiscountPct,
+                                  code: 'FLASH' + customDiscountPct,
+                                  accent: '#FFD629'
+                                };
+                                setActiveSale(customObj);
+                                notify('Custom Flash Sale Live', `${customObj.name} (-${customDiscountPct}%) applied to all tours.`);
+                              }}
+                              className="w-full py-3 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase cursor-pointer"
+                            >
+                              Launch Custom {customDiscountPct}% Off Flash Sale
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-4">
+                          <h3 className="text-lg font-bold text-white">Checkout Promo Coupon Codes</h3>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              value={newPromoCode}
+                              onChange={(e) => setNewPromoCode(e.target.value.toUpperCase())}
+                              placeholder="Code (e.g. AUJLA15)"
+                              className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono font-bold text-white uppercase"
+                            />
+                            <input
+                              type="number"
+                              min="5"
+                              max="50"
+                              value={newPromoPct}
+                              onChange={(e) => setNewPromoPct(Number(e.target.value))}
+                              className="w-20 px-3 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono font-bold text-[#FFD629]"
+                            />
+                            <button
+                              onClick={() => {
+                                if (!newPromoCode.trim()) return;
+                                setPromoCodes((prev) => [
+                                  { code: newPromoCode.trim(), discountPct: Math.min(50, Math.max(5, newPromoPct)), label: `${newPromoCode.trim()} (${newPromoPct}% Off)`, active: true },
+                                  ...prev.filter((c) => c.code !== newPromoCode.trim())
+                                ]);
+                                setNewPromoCode('');
+                                notify('Coupon Added', `${newPromoCode.trim()} is ready at checkout.`);
+                              }}
+                              className="px-4 py-2.5 rounded-xl bg-[#FFD629] text-black text-xs font-black uppercase cursor-pointer"
+                            >
+                              Add
+                            </button>
+                          </div>
+
+                          <div className="space-y-2 max-h-40 overflow-y-auto">
+                            {promoCodes.map((c) => (
+                              <div key={c.code} className="p-2.5 rounded-xl bg-[#0A0B14] border border-white/10 flex items-center justify-between text-xs">
+                                <div>
+                                  <span className="font-mono font-black text-[#FFD629]">{c.code}</span>
+                                  <span className="text-slate-400 ml-2">— {c.discountPct}% Extra Off at Checkout</span>
+                                </div>
+                                <button
+                                  onClick={() => setPromoCodes((prev) => prev.filter((item) => item.code !== c.code))}
+                                  className="text-rose-400 hover:text-rose-300 font-bold text-xs cursor-pointer"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 3: REVENUE & SALES LEDGER */}
+                  {adminTab === 'revenue' && (() => {
+                    const grossRev = payments.reduce((s, p) => s + Number(p.amountPaid || 0), 0);
+                    const totalPasses = tickets.reduce((s, t) => s + Number(t.quantity || 1), 0);
+                    const totalDiscountGiven = payments.reduce((s, p) => s + Number(p.discountSaved || 0), 0);
+                    const checkedInPasses = tickets.filter((t) => t.checkedIn).reduce((s, t) => s + Number(t.quantity || 1), 0);
+                    const filteredTickets = tickets.filter((t) =>
+                      `${t.id} ${t.attendeeName} ${t.eventTitle} ${t.zoneName}`.toLowerCase().includes(ledgerSearch.toLowerCase())
+                    );
+
+                    return (
+                      <div className="space-y-6">
+                        {/* Executive KPI Cards */}
+                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                          <div className="rounded-2xl bg-[#121526] border border-white/10 p-5">
+                            <div className="text-[10px] font-mono uppercase text-slate-400">GROSS TICKET REVENUE</div>
+                            <div className="text-2xl font-black text-[#FFD629] mt-1">{formatINR(grossRev)}</div>
+                            <div className="text-[11px] text-emerald-400 mt-1">Net Organizer Payout: {formatINR(Math.round(grossRev * 0.95))}</div>
+                          </div>
+                          <div className="rounded-2xl bg-[#121526] border border-white/10 p-5">
+                            <div className="text-[10px] font-mono uppercase text-slate-400">STADIUM PASSES SOLD</div>
+                            <div className="text-2xl font-black text-white mt-1">{totalPasses}</div>
+                            <div className="text-[11px] text-slate-400 mt-1">Across {payments.length} verified orders</div>
+                          </div>
+                          <div className="rounded-2xl bg-[#121526] border border-white/10 p-5">
+                            <div className="text-[10px] font-mono uppercase text-slate-400">SALE &amp; COUPON SAVINGS</div>
+                            <div className="text-2xl font-black text-sky-400 mt-1">{formatINR(totalDiscountGiven)}</div>
+                            <div className="text-[11px] text-slate-400 mt-1">Campaign: {activeSale.name}</div>
+                          </div>
+                          <div className="rounded-2xl bg-[#121526] border border-white/10 p-5">
+                            <div className="text-[10px] font-mono uppercase text-slate-400">SMARTGATE CHECK-IN RATE</div>
+                            <div className="text-2xl font-black text-emerald-400 mt-1">
+                              {totalPasses > 0 ? Math.round((checkedInPasses / totalPasses) * 100) : 0}%
+                            </div>
+                            <div className="text-[11px] text-slate-400 mt-1">{checkedInPasses} of {totalPasses} inside arena</div>
+                          </div>
+                        </div>
+
+                        {/* Tour-Wise Revenue & Occupancy Breakdown */}
+                        <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-4">
+                          <h2 className="text-lg font-bold text-white">Tour-by-Tour Sales &amp; Revenue Breakdown</h2>
+                          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                            {events.map((ev) => {
+                              const evTickets = tickets.filter((t) => t.eventId === ev.id && t.status === 'VALID');
+                              const evSold = evTickets.reduce((s, t) => s + Number(t.quantity || 1), 0);
+                              const evRev = evTickets.reduce((s, t) => s + Number(t.amountPaid || 0), 0);
+                              return (
+                                <div key={ev.id} className="p-4 rounded-2xl bg-[#0A0B14] border border-white/10 space-y-2">
+                                  <div className="text-xs font-bold text-white truncate">{ev.title}</div>
+                                  <div className="flex justify-between text-xs">
+                                    <span className="text-slate-400">{evSold} passes sold</span>
+                                    <span className="font-mono font-black text-[#FFD629]">{formatINR(evRev)}</span>
+                                  </div>
+                                  <div className="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                    <div className="h-full bg-[#FFD629]" style={{ width: `${Math.min(100, Math.round(((1658 + evSold) / 2800) * 100))}%` }} />
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Searchable Transaction Ledger */}
+                        <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-4">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <h2 className="text-lg font-bold text-white">Detailed Ticket Sales Ledger ({filteredTickets.length})</h2>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <input
+                                type="text"
+                                value={ledgerSearch}
+                                onChange={(e) => setLedgerSearch(e.target.value)}
+                                placeholder="Search serial, buyer, or zone..."
+                                className="px-4 py-2 rounded-full bg-[#0A0B14] border border-white/15 text-xs text-white outline-none focus:border-[#FFD629]"
+                              />
+                              <button
+                                onClick={exportSalesCsv}
+                                className="px-4 py-2 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase cursor-pointer"
+                              >
+                                Export CSV
+                              </button>
+                            </div>
+                          </div>
+
+                          {filteredTickets.length === 0 ? (
+                            <div className="p-6 rounded-2xl bg-[#0A0B14] text-xs text-slate-400 text-center">No matching ticket transactions found.</div>
+                          ) : (
+                            <div className="space-y-2 max-h-80 overflow-y-auto">
+                              {filteredTickets.map((tk) => (
+                                <div key={tk.id} className="p-3.5 rounded-2xl bg-[#0A0B14] border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <div>
+                                    <span className="font-mono font-black text-[#FFD629]">{tk.id}</span> • <strong>{tk.attendeeName}</strong> ({tk.ownerEmail})
+                                    <div className="text-[11px] text-slate-400 mt-0.5">{tk.eventTitle} • {tk.zoneName} × {tk.quantity} • {tk.gateway}</div>
+                                  </div>
+                                  <div className="flex items-center gap-3">
+                                    <span className={`px-2 py-0.5 rounded font-mono text-[10px] font-bold ${tk.checkedIn ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-300'}`}>
+                                      {tk.checkedIn ? `ENTERED ${tk.checkedInAt}` : tk.status}
+                                    </span>
+                                    <span className="font-mono font-black text-[#FFD629] text-sm">{formatINR(tk.amountPaid)}</span>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })()}
+
+                  {/* TAB 4: SMARTGATE CRYPTOGRAPHIC QR SCANNER */}
+                  {adminTab === 'scanner' && (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <h2 className="text-lg font-bold text-white">SmartGate TOTP Verifier</h2>
+                          <button
+                            onClick={toggleGateCamera}
+                            className={`px-3.5 py-1.5 rounded-full text-xs font-black uppercase cursor-pointer ${
+                              cameraActive ? 'bg-rose-500 text-white' : 'bg-[#FFD629] text-black'
+                            }`}
+                          >
+                            {cameraActive ? 'Stop Camera' : 'Toggle Live Camera'}
+                          </button>
+                        </div>
+
+                        <div className="relative h-44 rounded-2xl bg-[#080A14] border border-[#FFD629]/40 flex flex-col items-center justify-center overflow-hidden">
+                          {cameraActive ? (
+                            <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
+                          ) : (
+                            <>
+                              <div className="text-xs font-mono font-bold text-[#FFD629]">CRYPTOGRAPHIC TOTP WINDOW #{totpWindow} ACTIVE</div>
+                              <div className="text-[11px] text-slate-400 mt-1">Blocks replay attacks &amp; rotated transfer serials</div>
+                            </>
+                          )}
+                          <div className="absolute inset-x-6 h-0.5 bg-[#FFD629] animate-laser" />
+                        </div>
+
+                        {tickets.length > 0 && (
+                          <div className="space-y-1.5">
+                            <label className="text-[10px] font-mono uppercase text-slate-400">Quick Select Minted Pass</label>
+                            <select
+                              value={scanInput}
+                              onChange={(e) => {
+                                setScanInput(e.target.value);
+                                if (e.target.value) verifySmartGate(e.target.value);
+                              }}
+                              className="w-full px-3.5 py-2.5 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono text-white"
+                            >
+                              <option value="">-- Choose a booked pass to scan --</option>
+                              {tickets.map((tk) => (
+                                <option key={tk.id} value={tk.id}>
+                                  {tk.id} • {tk.attendeeName} ({tk.zoneName}) [{tk.checkedIn ? 'ENTERED' : tk.status}]
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        )}
+
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={scanInput}
+                            onChange={(e) => setScanInput(e.target.value)}
+                            placeholder="Paste Ticket Serial (e.g. ENX-123456)"
+                            className="flex-1 px-4 py-3 rounded-xl bg-[#0A0B14] border border-white/15 text-xs font-mono font-bold text-white uppercase"
+                          />
+                          <button onClick={() => verifySmartGate(scanInput)} className="px-5 py-3 rounded-xl bg-[#FFD629] text-black text-xs font-black uppercase cursor-pointer">
+                            Verify
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-3">
+                        <div className="flex items-center justify-between">
+                          <h2 className="text-lg font-bold text-white">Gate Scan Result &amp; Audit Log</h2>
+                          {tickets.some((t) => t.checkedIn) && (
+                            <button
+                              onClick={() => {
+                                setTickets((prev) => prev.map((t) => ({ ...t, checkedIn: false, checkedInAt: null })));
+                                setScanResult(null);
+                                notify('Gate Check-Ins Cleared', 'All passes reset for re-testing.');
+                              }}
+                              className="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-bold text-slate-300 cursor-pointer"
+                            >
+                              Reset Gate Check-Ins
+                            </button>
+                          )}
+                        </div>
+                        {scanResult ? (
+                          <div className={`p-4 rounded-2xl border text-xs space-y-1 ${scanResult.ok ? 'bg-emerald-500/15 border-emerald-400 text-emerald-200' : 'bg-rose-500/15 border-rose-400 text-rose-200'}`}>
+                            <div className="font-black text-sm">{scanResult.msg}</div>
+                            <div className="font-mono">Serial: {scanResult.serial} • {scanResult.time}</div>
+                            {scanResult.holder && <div>Holder: <strong>{scanResult.holder}</strong> • {scanResult.zone}</div>}
+                          </div>
+                        ) : (
+                          <div className="p-4 rounded-2xl bg-[#0A0B14] text-xs text-slate-400">Select a minted pass or enter a serial to verify gate entry.</div>
+                        )}
+                        <div className="space-y-1.5 pt-2 max-h-60 overflow-y-auto">
+                          {scanLogs.map((lg) => (
+                            <div key={lg.id} className="p-2.5 rounded-xl bg-[#0A0B14] flex justify-between text-[11px] font-mono">
+                              <span>{lg.serial} • {lg.holder} • {lg.time}</span>
+                              <span className={lg.outcome === 'VERIFIED' ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'}>{lg.outcome}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* TAB 5: SYSTEM & DATA BACKUP / RESET */}
+                  {adminTab === 'system' && (
+                    <div className="rounded-3xl bg-[#121526] border border-white/10 p-6 space-y-5">
+                      <div>
+                        <h2 className="text-lg font-bold text-white">System Controls &amp; Database Backup</h2>
+                        <p className="text-xs text-slate-400 mt-0.5">Export complete platform state or restore EventNexus to its factory demo configuration.</p>
+                      </div>
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          onClick={exportSalesCsv}
+                          className="px-5 py-3 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase cursor-pointer"
+                        >
+                          Export Sales CSV Report
+                        </button>
+                        <button
+                          onClick={() => {
+                            localStorage.removeItem(STORAGE_KEY);
+                            setEvents(INITIAL_EVENTS);
+                            setTickets([]);
+                            setPayments([]);
+                            setTransfers([]);
+                            setResaleListings([]);
+                            setScanLogs([]);
+                            setActiveSale(SALE_PRESETS[0]);
+                            notify('Database Restored', 'All tours, pricing, and ledgers reset to defaults.');
+                          }}
+                          className="px-5 py-3 rounded-full bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-rose-300 text-xs font-black uppercase cursor-pointer"
+                        >
+                          Reset Demo Database
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </main>
+          )}
+
+          {/* 360° STADIUM ZONES & ACOUSTIC DSP BOOKING MODAL */}
+          {bookingEvent && (() => {
+            const zStats = getZoneStats(bookingEvent, activeZone);
+            const rawSub = zStats.unitPrice * passQty;
+            const couponDisc = appliedCoupon ? Math.round(rawSub * (appliedCoupon.discountPct / 100)) : 0;
+            const subtotal = Math.max(0, rawSub - couponDisc);
+            const fee = Math.round(subtotal * 0.05);
+            const totalPayable = subtotal + fee;
+            const vvipSubZones = STADIUM_ZONES.filter((z) => z.isVVIPSub);
+
+            return (
+              <div className="fixed inset-0 z-50 bg-black/88 backdrop-blur-md overflow-y-auto p-3 sm:p-6 flex items-start justify-center">
+                <div className="w-full max-w-7xl rounded-3xl bg-[#0D1020] border border-[#FFD629]/45 shadow-2xl p-4 sm:p-7 my-auto space-y-6">
+                  {/* Modal Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#FFD629] text-black text-[10px] font-black uppercase">360° STADIUM ZONES • 2,800 CAPACITY</span>
+                        {activeSale?.discountPct > 0 && (
+                          <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[10px] font-black uppercase">
+                            {activeSale.name} (-{activeSale.discountPct}% APPLIED)
+                          </span>
+                        )}
+                        <span className="text-xs font-mono text-slate-400">{bookingEvent.venue} • {bookingEvent.date}</span>
+                      </div>
+                      <h2 className="text-xl sm:text-2xl font-bold text-white mt-1">{bookingEvent.title}</h2>
+                    </div>
+                    <button
+                      onClick={closeBookingModal}
+                      className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-white text-xs font-extrabold cursor-pointer"
+                    >
+                      ✕ Close Arena
+                    </button>
+                  </div>
+
+                  {!checkoutStep ? (
+                    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+                      {/* LEFT 7 COLS: INTERACTIVE 360° STADIUM ZONES SVG + VVIP SUB-ZONES */}
+                      <div className="xl:col-span-7 rounded-3xl bg-[#12162A] border border-white/10 p-4 sm:p-5 space-y-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-xs font-black uppercase tracking-wider text-[#FFD629]">1. SELECT CONCERT ZONE (2,800 TOTAL CAPACITY)</div>
+                            <div className="text-[11px] text-slate-400">Tap any stadium zone or exclusive VVIP suite to preview sightline &amp; artist acoustics</div>
+                          </div>
+                          <span className="px-2.5 py-1 rounded-lg bg-[#090B14] border border-white/10 font-mono text-[10px] text-emerald-400 font-bold">
+                            Demand Multiplier: {bookingEvent.demandMultiplier}x
+                          </span>
+                        </div>
+
+                        {/* Interactive 360° Curved Stadium Zone Map */}
+                        <div className="relative rounded-2xl bg-[#080A14] border border-white/10 p-2 overflow-hidden">
+                          <svg viewBox="0 0 720 400" className="w-full h-auto select-none">
+                            {/* Main Stage & Thrust Runway */}
+                            <path d="M 220 18 L 500 18 L 520 62 L 200 62 Z" fill="#1A1F3A" stroke="#FFD629" strokeWidth="2.2" />
+                            <rect x="336" y="62" width="48" height="34" rx="6" fill="#22284A" stroke="#FFD629" strokeWidth="1.5" />
+                            <text x="360" y="44" textAnchor="middle" fill="#FFD629" fontSize="11" fontWeight="900" letterSpacing="2.2">360° MAIN CONCERT STAGE</text>
+                            <text x="360" y="83" textAnchor="middle" fill="#94A3B8" fontSize="8" fontWeight="700">THRUST</text>
+
+                            {/* ZONE 1: FAN PIT (Standing Front) */}
+                            <g onClick={() => setSelectedZoneId('FAN_PIT')} className="cursor-pointer transition-opacity">
+                              <path
+                                d="M 235 104 L 485 104 L 508 152 L 212 152 Z"
+                                fill={selectedZoneId === 'FAN_PIT' ? 'rgba(236,72,153,0.45)' : 'rgba(236,72,153,0.18)'}
+                                stroke={selectedZoneId === 'FAN_PIT' ? '#FFD629' : '#EC4899'}
+                                strokeWidth={selectedZoneId === 'FAN_PIT' ? '3' : '1.5'}
+                              />
+                              <text x="360" y="128" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="900">FAN PIT • STANDING FRONT (450 CAP)</text>
+                              <text x="360" y="142" textAnchor="middle" fill="#F9A8D4" fontSize="9" fontWeight="700">9m from Stage • Max Sub-Bass</text>
+                            </g>
+
+                            {/* ZONE 2A: VVIP ROYAL BOX LEFT */}
+                            <g onClick={() => setSelectedZoneId('VVIP_ROYAL_LEFT')} className="cursor-pointer">
+                              <path
+                                d="M 105 142 L 200 162 L 222 214 L 122 196 Z"
+                                fill={selectedZoneId === 'VVIP_ROYAL_LEFT' ? 'rgba(245,158,11,0.5)' : 'rgba(245,158,11,0.2)'}
+                                stroke={selectedZoneId === 'VVIP_ROYAL_LEFT' ? '#FFD629' : '#F59E0B'}
+                                strokeWidth={selectedZoneId === 'VVIP_ROYAL_LEFT' ? '3' : '1.5'}
+                              />
+                              <text x="162" y="177" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="900">VVIP ROYAL</text>
+                              <text x="162" y="189" textAnchor="middle" fill="#FCD34D" fontSize="7.5" fontWeight="700">LEFT (60)</text>
+                            </g>
+
+                            {/* ZONE 2B: VVIP CENTER STAGE LOUNGE */}
+                            <g onClick={() => setSelectedZoneId('VVIP_CENTER_LOUNGE')} className="cursor-pointer">
+                              <path
+                                d="M 214 162 L 506 162 L 492 214 L 228 214 Z"
+                                fill={selectedZoneId === 'VVIP_CENTER_LOUNGE' ? 'rgba(255,214,41,0.45)' : 'rgba(255,214,41,0.18)'}
+                                stroke={selectedZoneId === 'VVIP_CENTER_LOUNGE' ? '#FFFFFF' : '#FFD629'}
+                                strokeWidth={selectedZoneId === 'VVIP_CENTER_LOUNGE' ? '3' : '1.8'}
+                              />
+                              <text x="360" y="186" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900">★ VVIP CENTER STAGE LOUNGE (80 CAP)</text>
+                              <text x="360" y="200" textAnchor="middle" fill="#FFD629" fontSize="8.5" fontWeight="800">14m Dead Center • Acoustic Sweet Spot</text>
+                            </g>
+
+                            {/* ZONE 2C: VVIP SKY SUITE RIGHT */}
+                            <g onClick={() => setSelectedZoneId('VVIP_SKY_RIGHT')} className="cursor-pointer">
+                              <path
+                                d="M 520 162 L 615 142 L 598 196 L 498 214 Z"
+                                fill={selectedZoneId === 'VVIP_SKY_RIGHT' ? 'rgba(249,115,22,0.5)' : 'rgba(249,115,22,0.2)'}
+                                stroke={selectedZoneId === 'VVIP_SKY_RIGHT' ? '#FFD629' : '#F97316'}
+                                strokeWidth={selectedZoneId === 'VVIP_SKY_RIGHT' ? '3' : '1.5'}
+                              />
+                              <text x="558" y="177" textAnchor="middle" fill="#FFFFFF" fontSize="8.5" fontWeight="900">VVIP SKY</text>
+                              <text x="558" y="189" textAnchor="middle" fill="#FDBA74" fontSize="7.5" fontWeight="700">RIGHT (60)</text>
+                            </g>
+
+                            {/* ZONE 3: VIP ARENA LOUNGE */}
+                            <g onClick={() => setSelectedZoneId('VIP_LOUNGE')} className="cursor-pointer">
+                              <path
+                                d="M 155 224 L 565 224 L 592 272 L 128 272 Z"
+                                fill={selectedZoneId === 'VIP_LOUNGE' ? 'rgba(168,85,247,0.45)' : 'rgba(168,85,247,0.18)'}
+                                stroke={selectedZoneId === 'VIP_LOUNGE' ? '#FFD629' : '#A855F7'}
+                                strokeWidth={selectedZoneId === 'VIP_LOUNGE' ? '3' : '1.5'}
+                              />
+                              <text x="360" y="247" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900">VIP ARENA LOUNGE (400 CAP)</text>
+                              <text x="360" y="261" textAnchor="middle" fill="#D8B4FE" fontSize="8.5" fontWeight="700">25m • Raised Platform &amp; Dedicated Bar</text>
+                            </g>
+
+                            {/* ZONE 4: GOLD ARENA BOWL */}
+                            <g onClick={() => setSelectedZoneId('GOLD_BOWL')} className="cursor-pointer">
+                              <path
+                                d="M 105 282 L 615 282 L 648 332 L 72 332 Z"
+                                fill={selectedZoneId === 'GOLD_BOWL' ? 'rgba(20,184,166,0.45)' : 'rgba(20,184,166,0.18)'}
+                                stroke={selectedZoneId === 'GOLD_BOWL' ? '#FFD629' : '#14B8A6'}
+                                strokeWidth={selectedZoneId === 'GOLD_BOWL' ? '3' : '1.5'}
+                              />
+                              <text x="360" y="306" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900">GOLD ARENA BOWL (750 CAP)</text>
+                              <text x="360" y="320" textAnchor="middle" fill="#5EEAD4" fontSize="8.5" fontWeight="700">42m • Panoramic Stadium Bowl</text>
+                            </g>
+
+                            {/* ZONE 5: SILVER UPPER DECK */}
+                            <g onClick={() => setSelectedZoneId('SILVER_DECK')} className="cursor-pointer">
+                              <path
+                                d="M 55 342 L 665 342 L 692 388 L 28 388 Z"
+                                fill={selectedZoneId === 'SILVER_DECK' ? 'rgba(59,130,246,0.45)' : 'rgba(59,130,246,0.18)'}
+                                stroke={selectedZoneId === 'SILVER_DECK' ? '#FFD629' : '#3B82F6'}
+                                strokeWidth={selectedZoneId === 'SILVER_DECK' ? '3' : '1.5'}
+                              />
+                              <text x="360" y="364" textAnchor="middle" fill="#FFFFFF" fontSize="10.5" fontWeight="900">SILVER UPPER DECK (1,000 CAP)</text>
+                              <text x="360" y="378" textAnchor="middle" fill="#93C5FD" fontSize="8.5" fontWeight="700">66m • Full 360° Lightshow &amp; Stadium Reverb</text>
+                            </g>
+                          </svg>
+                        </div>
+
+                        {/* Exclusive VVIP Sub-Zones Quick Selector Strip */}
+                        <div className="rounded-2xl bg-[#090B14] border border-[#FFD629]/30 p-3.5 space-y-2.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-mono font-black uppercase tracking-wider text-[#FFD629] flex items-center gap-1.5">
+                              <Icon name="crown" className="w-3.5 h-3.5" /> EXCLUSIVE VVIP HOSPITALITY SUITES (3 SUB-ZONES)
+                            </span>
+                            <span className="text-[10px] text-slate-400">Dynamic Surge Active</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            {vvipSubZones.map((sub) => {
+                              const st = getZoneStats(bookingEvent, sub);
+                              const active = selectedZoneId === sub.id;
+                              return (
+                                <button
+                                  key={sub.id}
+                                  onClick={() => setSelectedZoneId(sub.id)}
+                                  className={`p-2.5 rounded-xl border text-left cursor-pointer transition ${
+                                    active ? 'bg-[#FFD629] text-black border-white shadow-lg' : 'bg-[#12162A] text-white border-white/10 hover:border-[#FFD629]/60'
+                                  }`}
+                                >
+                                  <div className="text-[11px] font-black truncate">{sub.name}</div>
+                                  <div className={`text-[10px] font-mono mt-0.5 ${active ? 'text-black/80 font-bold' : 'text-slate-400'}`}>
+                                    {st.remaining}/{sub.capacity} left
+                                  </div>
+                                  <div className="flex items-baseline gap-1.5 mt-1">
+                                    <span className={`text-xs font-black ${active ? 'text-black' : 'text-[#FFD629]'}`}>
+                                      {formatINR(st.unitPrice)}
+                                    </span>
+                                    {activeSale?.discountPct > 0 && (
+                                      <span className={`text-[10px] font-mono line-through ${active ? 'text-black/60' : 'text-slate-500'}`}>
+                                        {formatINR(st.originalUnitPrice)}
+                                      </span>
+                                    )}
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* All 5 Main Zone Tier Pills */}
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                          {[
+                            STADIUM_ZONES[0],
+                            STADIUM_ZONES[2],
+                            STADIUM_ZONES[4],
+                            STADIUM_ZONES[5],
+                            STADIUM_ZONES[6]
+                          ].map((z) => {
+                            const st = getZoneStats(bookingEvent, z);
+                            const isSel = activeZone.group === z.group;
+                            return (
+                              <button
+                                key={z.id}
+                                onClick={() => setSelectedZoneId(z.id)}
+                                className={`p-2.5 rounded-xl border text-left cursor-pointer transition ${
+                                  isSel ? 'bg-white/15 border-[#FFD629]' : 'bg-[#090B14] border-white/10 hover:border-white/25'
+                                }`}
+                              >
+                                <div className="text-[10px] font-black uppercase" style={{ color: z.color }}>{z.group}</div>
+                                <div className="flex items-baseline gap-1 mt-0.5">
+                                  <span className="text-xs font-black text-white">{formatINR(st.unitPrice)}</span>
+                                  {activeSale?.discountPct > 0 && (
+                                    <span className="text-[9px] font-mono text-slate-500 line-through">{formatINR(st.originalUnitPrice)}</span>
+                                  )}
+                                </div>
+                                <div className="text-[9px] text-slate-400 mt-0.5">{st.remaining} left</div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* RIGHT 5 COLS: REAL-TIME ZONE POV + ARTIST ACOUSTIC DSP + PASS QUANTITY */}
+                      <div className="xl:col-span-5 space-y-5">
+                        <div className="rounded-3xl bg-[#12162A] border border-white/10 p-4 sm:p-5 space-y-4">
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <div className="text-[10px] font-mono uppercase tracking-widest text-[#FFD629] font-extrabold flex items-center gap-1">
+                                <Icon name="eye" className="w-3.5 h-3.5" /> 2. ZONE SIGHTLINE POV &amp; ARTIST ACOUSTICS
+                              </div>
+                              <div className="text-sm font-bold text-white mt-0.5">{activeZone.name}</div>
+                            </div>
+
+                            <button
+                              onClick={toggleArtistAudio}
+                              className={`px-3.5 py-2 rounded-xl text-xs font-black cursor-pointer transition flex items-center gap-1.5 ${
+                                isAudioPlaying
+                                  ? 'bg-[#FFD629] text-black shadow-lg shadow-[#FFD629]/30 animate-pulse'
+                                  : 'bg-white/10 hover:bg-white/15 text-white border border-white/15'
+                              }`}
+                            >
+                              <Icon name={isAudioPlaying ? 'volume' : 'mute'} className="w-4 h-4" />
+                              <span>{isAudioPlaying ? 'Playing Artist Stem' : 'Hear Zone Sound'}</span>
+                            </button>
+                          </div>
+
+                          {/* Artist Track Banner */}
+                          <div className="px-3 py-2 rounded-xl bg-[#090B14] border border-white/10 flex items-center justify-between text-[11px]">
+                            <span className="text-slate-300 truncate">🎵 <strong>{bookingEvent.artist}:</strong> {bookingEvent.trackTitle}</span>
+                            <span className="font-mono text-[#FFD629] font-bold shrink-0 ml-2">{bookingEvent.audioProfile?.bpm} BPM</span>
+                          </div>
+
+                          {/* 3D Perspective Stage Sightline Viewport */}
+                          <div className="relative h-48 rounded-2xl overflow-hidden border border-white/15 bg-gradient-to-b from-[#050712] via-[#0E132B] to-[#171C3B]">
+                            <div
+                              className="absolute inset-0 flex items-center justify-center pointer-events-none transition-all duration-300"
+                              style={{
+                                transform: `translate(${activeZone.pov.panX}px, ${activeZone.pov.shiftY}px) scale(${activeZone.pov.scale}) skewY(${activeZone.pov.skewDeg}deg)`
+                              }}
+                            >
+                              <div className="w-64 flex flex-col items-center">
+                                <div className="w-52 h-20 rounded-t-xl bg-gradient-to-r from-purple-900/90 via-amber-500/30 to-indigo-900/90 border border-[#FFD629]/70 shadow-[0_0_30px_rgba(255,214,41,0.35)] flex flex-col items-center justify-center px-2 text-center">
+                                  <span className="text-[8px] font-mono tracking-[0.2em] text-[#FFD629] uppercase font-bold">LIVE CONCERT FEED</span>
+                                  <span className="text-xs font-black text-white truncate max-w-full mt-0.5">{bookingEvent.artist}</span>
+                                  <span className="text-[9px] text-slate-300 mt-1">{bookingEvent.city} Stadium</span>
+                                </div>
+                                <div className="w-60 h-4 bg-[#1E2544] border-t-2 border-[#FFD629] rounded-b flex items-center justify-between px-2">
+                                  <span className="w-2 h-2 bg-[#FFD629]" />
+                                  <span className="text-[7px] font-mono text-slate-300">STAGE {activeZone.distanceM}m AWAY</span>
+                                  <span className="w-2 h-2 bg-[#FFD629]" />
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Foreground Crowd Silhouettes */}
+                            <div className="absolute inset-x-0 bottom-0 h-10 flex items-end justify-around px-3 opacity-80 pointer-events-none">
+                              {Array.from({ length: 14 }).map((_, idx) => (
+                                <div
+                                  key={idx}
+                                  className="w-5 bg-[#05060D] rounded-t-full border-t border-white/10"
+                                  style={{ height: `${14 + ((idx * 5) % 12) + activeZone.pov.crowdRows * 2}px` }}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-black/75 border border-white/10 text-[10px] font-mono text-slate-200">
+                              Dist: <strong className="text-[#FFD629]">{activeZone.distanceM}m</strong> • Elev: +{activeZone.elevationM}m
+                            </div>
+                            <div className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-400/40 text-[10px] font-mono font-bold text-emerald-300">
+                              {activeZone.acoustics.clarityPct}% Clarity
+                            </div>
+                          </div>
+
+                          {/* Real-Time Acoustic DSP Meters (Bass, Clarity, Echo, Volume) */}
+                          <div className="grid grid-cols-4 gap-2 rounded-2xl bg-[#090B14] border border-white/10 p-3 text-center">
+                            <div>
+                              <div className="text-[10px] text-slate-400">Bass Boost</div>
+                              <div className="text-xs font-black text-pink-400 mt-0.5">
+                                {activeZone.acoustics.bassBoostDb > 0 ? `+${activeZone.acoustics.bassBoostDb}` : activeZone.acoustics.bassBoostDb} dB
+                              </div>
+                            </div>
+                            <div>
+                              <div className="text-[10px] text-slate-400">Air Clarity</div>
+                              <div className="text-xs font-black text-[#FFD629] mt-0.5">{(activeZone.acoustics.lowpassHz / 1000).toFixed(1)} kHz</div>
+                            </div>
+                            <div>
+                              <div className="text-[10px] text-slate-400">Arena Echo</div>
+                              <div className="text-xs font-black text-teal-300 mt-0.5">{Math.round(activeZone.acoustics.echoWet * 100)}%</div>
+                            </div>
+                            <div>
+                              <div className="text-[10px] text-slate-400">SPL Level</div>
+                              <div className="text-xs font-black text-white mt-0.5">{Math.round(activeZone.acoustics.volume * 220)} dB</div>
+                            </div>
+                          </div>
+
+                          {/* Zone Perks */}
+                          <div className="flex flex-wrap gap-1.5">
+                            {activeZone.perks.map((p) => (
+                              <span key={p} className="px-2.5 py-1 rounded-lg bg-[#090B14] border border-white/10 text-[10px] text-slate-300">
+                                ✓ {p}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Booking Summary & Pass Quantity Selector (1-8) */}
+                        <div className="rounded-3xl bg-[#12162A] border-2 border-[#FFD629]/70 p-5 space-y-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <span className="text-[10px] font-mono uppercase tracking-widest text-[#FFD629] font-extrabold">3. PASS QUANTITY &amp; DYNAMIC PRICE</span>
+                              <div className="text-xs text-slate-300 mt-0.5">{zStats.remaining} of {activeZone.capacity} zone passes available</div>
+                            </div>
+                            <div className="flex items-center gap-2 bg-[#090B14] p-1 rounded-xl border border-white/15">
+                              <button
+                                onClick={() => setPassQty((q) => Math.max(1, q - 1))}
+                                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-[#FFD629] text-white hover:text-black font-black cursor-pointer"
+                              >
+                                -
+                              </button>
+                              <span className="w-7 text-center font-mono text-sm font-black text-[#FFD629]">{passQty}</span>
+                              <button
+                                onClick={() => setPassQty((q) => Math.min(8, Math.min(zStats.remaining, q + 1)))}
+                                className="w-8 h-8 rounded-lg bg-white/10 hover:bg-[#FFD629] text-white hover:text-black font-black cursor-pointer"
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5 text-xs pt-2 border-t border-white/10">
+                            <div className="flex justify-between text-slate-400">
+                              <span>
+                                {activeZone.name} × {passQty} ({formatINR(zStats.unitPrice)} each)
+                                {activeSale?.discountPct > 0 && (
+                                  <span className="text-emerald-400 ml-1">(-{activeSale.discountPct}% {activeSale.name})</span>
+                                )}
+                              </span>
+                              <span className="text-white font-bold">{formatINR(rawSub)}</span>
+                            </div>
+                            {appliedCoupon && (
+                              <div className="flex justify-between text-emerald-400">
+                                <span>Promo Code ({appliedCoupon.code} • -{appliedCoupon.discountPct}%)</span>
+                                <span className="font-bold">-{formatINR(couponDisc)}</span>
+                              </div>
+                            )}
+                            <div className="flex justify-between text-slate-400">
+                              <span>Platform &amp; TOTP Security Fee (5%)</span>
+                              <span className="text-white font-bold">{formatINR(fee)}</span>
+                            </div>
+                            <div className="flex justify-between items-center pt-2 border-t border-white/10">
+                              <span className="text-sm font-bold text-white">Total Payable</span>
+                              <span className="text-2xl font-black text-[#FFD629]">{formatINR(totalPayable)}</span>
+                            </div>
+                          </div>
+
+                          <button
+                            disabled={zStats.remaining === 0}
+                            onClick={() => {
+                              stopArtistAudio();
+                              setCheckoutStep(true);
+                              setCheckoutError('');
+                            }}
+                            className="w-full py-3.5 rounded-full bg-[#FFD629] hover:bg-[#ffe055] disabled:opacity-40 text-black text-xs font-black uppercase tracking-wider cursor-pointer transition"
+                          >
+                            Proceed to Checkout ({formatINR(totalPayable)})
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    /* STEP 2: RAZORPAY TEST MODE & DIRECT UPI CHECKOUT WITH PROMO CODE SUPPORT */
+                    <div className="max-w-2xl mx-auto rounded-3xl bg-[#12162A] border border-white/15 p-6 space-y-5">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xl font-bold text-white">Attendee &amp; Payment Verification</h3>
+                        <span className="text-xl font-black text-[#FFD629]">{formatINR(totalPayable)}</span>
+                      </div>
+
+                      <div className="text-xs font-mono text-slate-300 bg-[#090B14] p-3 rounded-2xl border border-white/10">
+                        Zone: <strong className="text-[#FFD629]">{activeZone.name}</strong> × {passQty} Pass(es) • {selectedShowSlot}
+                      </div>
+
+                      {/* Optional Promo Coupon Code Box */}
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={couponInput}
+                          onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                          placeholder="Have a promo code? (e.g. WINTER20, SUMMER25, LPU30)"
+                          className="flex-1 px-4 py-2.5 rounded-xl bg-[#090B14] border border-white/15 text-xs font-mono text-white uppercase outline-none focus:border-[#FFD629]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const found = promoCodes.find((c) => c.code.toUpperCase() === couponInput.trim().toUpperCase());
+                            if (!found) return setCheckoutError('Invalid promo code.');
+                            setAppliedCoupon(found);
+                            setCheckoutError('');
+                            notify('Promo Applied', `${found.code} (-${found.discountPct}%) applied!`);
+                          }}
+                          className="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-[#FFD629] text-white hover:text-black text-xs font-black uppercase cursor-pointer transition"
+                        >
+                          Apply
+                        </button>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <input
+                          type="text"
+                          value={attendeeName}
+                          onChange={(e) => setAttendeeName(e.target.value)}
+                          placeholder="Attendee Full Name *"
+                          className="px-4 py-3 rounded-xl bg-[#090B14] border border-white/15 text-xs font-bold text-white outline-none focus:border-[#FFD629]"
+                        />
+                        <input
+                          type="email"
+                          value={attendeeEmail}
+                          onChange={(e) => setAttendeeEmail(e.target.value)}
+                          placeholder="Attendee Email *"
+                          className="px-4 py-3 rounded-xl bg-[#090B14] border border-white/15 text-xs text-white outline-none focus:border-[#FFD629]"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#090B14] border border-white/10 text-xs font-extrabold">
+                        <button
+                          onClick={() => setPayGateway('RAZORPAY_TEST')}
+                          className={`py-2.5 rounded-xl cursor-pointer ${payGateway === 'RAZORPAY_TEST' ? 'bg-[#FFD629] text-black' : 'text-slate-400'}`}
+                        >
+                          Razorpay (Test Mode)
+                        </button>
+                        <button
+                          onClick={() => setPayGateway('DIRECT_UPI')}
+                          className={`py-2.5 rounded-xl cursor-pointer ${payGateway === 'DIRECT_UPI' ? 'bg-[#FFD629] text-black' : 'text-slate-400'}`}
+                        >
+                          Direct UPI QR
+                        </button>
+                      </div>
+
+                      {payGateway === 'RAZORPAY_TEST' ? (
+                        <div className="p-4 rounded-2xl bg-[#090B14] border border-[#FFD629]/35 space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="px-2.5 py-0.5 rounded bg-[#FFD629]/20 text-[#FFD629] font-mono text-[10px] font-black uppercase">RAZORPAY TEST SANDBOX</span>
+                            <span className="text-xs text-slate-400">Zero real debit</span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2 text-[11px] font-bold">
+                            {['UPI / QR', 'Card', 'NetBanking'].map((m) => (
+                              <button
+                                key={m}
+                                onClick={() => setPayMethod(m)}
+                                className={`py-2 rounded-xl border cursor-pointer ${payMethod === m ? 'bg-[#12162A] border-[#FFD629] text-[#FFD629]' : 'bg-[#12162A]/50 border-white/10 text-slate-400'}`}
+                              >
+                                {m}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            onClick={() => {
+                              if (!attendeeName.trim()) return setCheckoutError('Please enter the attendee name.');
+                              handleCompleteBooking('pay_test_' + Math.floor(1000000 + Math.random() * 9000000), `RAZORPAY TEST (${payMethod})`);
+                            }}
+                            className="w-full py-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-black text-xs font-black uppercase tracking-wider cursor-pointer"
+                          >
+                            Complete Test Payment &amp; Mint Pass ({formatINR(totalPayable)})
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="p-4 rounded-2xl bg-[#090B14] border border-white/10 space-y-3">
+                          <div className="text-xs text-slate-300">Send <strong className="text-[#FFD629]">{formatINR(totalPayable)}</strong> to <strong className="font-mono text-white">eventnexus@upi</strong> and enter UTR:</div>
+                          <input
+                            type="text"
+                            value={utrInput}
+                            onChange={(e) => setUtrInput(e.target.value)}
+                            placeholder="Enter 12-digit UPI UTR Reference"
+                            className="w-full px-4 py-3 rounded-xl bg-[#12162A] border border-white/15 text-xs font-mono font-bold text-white outline-none focus:border-[#FFD629]"
+                          />
+                          <button
+                            onClick={() => {
+                              if (!attendeeName.trim() || utrInput.trim().length < 6) return setCheckoutError('Enter attendee name and valid UPI UTR.');
+                              handleCompleteBooking(utrInput.trim().toUpperCase(), 'DIRECT UPI QR');
+                            }}
+                            className="w-full py-3 rounded-xl bg-[#FFD629] hover:bg-[#ffe055] text-black text-xs font-black uppercase tracking-wider cursor-pointer"
+                          >
+                            Verify UPI &amp; Mint Pass
+                          </button>
+                        </div>
+                      )}
+
+                      {checkoutError && <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500 text-rose-300 text-xs font-bold">{checkoutError}</div>}
+
+                      <button
+                        onClick={() => setCheckoutStep(false)}
+                        className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/15 text-xs font-bold text-slate-300 cursor-pointer"
+                      >
+                        ← Back to Stadium Zones
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* FLOATING NEXUS AI CONCIERGE WIDGET */}
+          <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end">
+            {aiOpen && (
+              <div className="mb-3 w-[calc(100vw-2.5rem)] sm:w-96 rounded-3xl bg-[#121526] border-2 border-[#FFD629] shadow-2xl overflow-hidden flex flex-col max-h-[75vh]">
+                <div className="p-3.5 bg-[#0A0B14] border-b border-white/10 flex items-center justify-between">
+                  <div>
+                    <div className="text-xs font-black uppercase tracking-wider text-[#FFD629]">NEXUS AI CONCIERGE</div>
+                    <div className="text-[10px] text-slate-400">Zone Acoustics • Tours • Instant Booking</div>
+                  </div>
+                  <button onClick={() => setAiOpen(false)} className="px-2.5 py-1 rounded-lg bg-white/10 text-xs font-bold text-white cursor-pointer">✕</button>
+                </div>
+
+                <div className="p-3.5 space-y-3 overflow-y-auto flex-1 text-xs">
+                  {aiMessages.map((m) => (
+                    <div key={m.id} className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                      <div className={`max-w-[88%] px-3.5 py-2.5 rounded-2xl leading-relaxed ${m.sender === 'user' ? 'bg-[#FFD629] text-black font-bold' : 'bg-[#0A0B14] border border-white/10 text-slate-200'}`}>
+                        {m.text}
+                      </div>
+                      {m.eventIds?.length > 0 && (
+                        <div className="w-full space-y-1.5 mt-2">
+                          {m.eventIds.map((id) => {
+                            const ev = events.find((e) => e.id === id);
+                            if (!ev) return null;
+                            return (
+                              <div key={id} className="p-2.5 rounded-xl bg-[#0A0B14] border border-[#FFD629]/30 flex items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                  <div className="font-bold text-white text-[11px] truncate">{ev.artist} • {formatINR(ev.basePrice)}</div>
+                                  <div className="text-[10px] text-slate-400 truncate">{ev.date} • {ev.city}</div>
+                                </div>
+                                <button
+                                  onClick={() => { setAiOpen(false); openBookingForEvent(ev); }}
+                                  className="px-2.5 py-1.5 rounded-lg bg-[#FFD629] text-black text-[10px] font-black uppercase shrink-0 cursor-pointer"
+                                >
+                                  Book
+                                </button>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <form
+                  onSubmit={(e) => { e.preventDefault(); sendAiQuery(aiInput); }}
+                  className="p-2.5 bg-[#0A0B14] border-t border-white/10 flex items-center gap-1.5"
+                >
+                  <input
+                    type="text"
+                    value={aiInput}
+                    onChange={(e) => setAiInput(e.target.value)}
+                    placeholder="Ask Karan Aujla, LPU, VVIP..."
+                    className="flex-1 px-3 py-2 rounded-xl bg-[#121526] border border-white/10 text-xs text-white outline-none focus:border-[#FFD629]"
+                  />
+                  <button type="submit" className="px-3 py-2 rounded-xl bg-[#FFD629] text-black text-xs font-black cursor-pointer">
+                    Send
+                  </button>
+                </form>
+              </div>
+            )}
+
+            <button
+              onClick={() => setAiOpen((v) => !v)}
+              className="px-4 py-3 rounded-full bg-[#FFD629] hover:bg-[#ffe055] text-black font-black text-xs uppercase tracking-wider shadow-2xl border-2 border-black flex items-center gap-2 cursor-pointer transition transform hover:scale-105"
+            >
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 animate-ping" />
+              <span>Nexus AI</span>
+            </button>
+          </div>
+
+          {/* TOAST NOTIFICATION */}
+          {toast && (
+            <div className="fixed bottom-20 right-5 z-50 max-w-sm bg-[#121526] border-2 border-[#FFD629] text-white rounded-2xl px-4 py-3 shadow-2xl">
+              <div className="text-xs font-black text-[#FFD629] uppercase tracking-wider">{toast.title}</div>
+              {toast.detail && <div className="text-xs text-slate-200 mt-0.5">{toast.detail}</div>}
+            </div>
+          )}
+
+          {/* FOOTER */}
+          <footer className="bg-[#07080F] border-t border-white/10 py-8 px-4 sm:px-6 mt-auto">
+            <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+              <div className="font-display font-bold text-white">
+                EventNexus India <span className="text-[#FFD629]">• 360° Stadium Zones &amp; TOTP SmartGate</span>
+              </div>
+              <div>Support: kanhaiyayt@gmail.com • +91 7739661949</div>
+            </div>
+          </footer>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
 </body>
 </html>
